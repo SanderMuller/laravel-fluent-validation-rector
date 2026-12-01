@@ -10,7 +10,7 @@ Three cosmetic seams a formatter closes. The names are PHP-CS-Fixer's; Pint ship
 
 1. Imports are inserted at prepend position, not alphabetically. Use `ordered_imports`.
 2. Unused imports may remain, such as a `Livewire\Attributes\Rule` import after the attribute is stripped. Use `no_unused_imports`.
-3. Generated `@return` docblocks emit `Illuminate\Contracts\Validation\ValidationRule` fully qualified. `fully_qualified_strict_types` hoists it to a `use`.
+3. Some generated `@return` docblocks name a class fully qualified: the `rules()` method that `ConvertLivewireRuleAttributeRector` creates, and any docblock where the file already uses the short name for another class. `fully_qualified_strict_types` hoists the name to a `use` where the short name is free.
 
 PHP-CS-Fixer users on a custom ruleset should check all three are enabled. Without any formatter the output is rougher than the examples here, but it is valid PHP.
 
