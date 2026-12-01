@@ -40,6 +40,7 @@ final class DirectTraitWithLocalRulesComponent
 
 namespace SanderMuller\FluentValidationRector\Tests\ConvertLivewireRuleAttribute\Fixture;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use SanderMuller\FluentValidation\FluentRule;
 use SanderMuller\FluentValidation\HasFluentValidation;
 
@@ -61,7 +62,7 @@ final class DirectTraitWithLocalRulesComponent
     public ?string $phoneNumber = null;
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, ValidationRule|string|array<mixed>>
      */
     public function rules(): array
     {

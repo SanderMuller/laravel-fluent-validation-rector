@@ -23,6 +23,7 @@ use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeVisitor;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use SanderMuller\FluentValidation\FluentRule;
@@ -75,9 +76,15 @@ final class GroupWildcardRulesToEachRector extends AbstractRector implements Doc
 
     private const int MAX_NESTING_DEPTH = 4;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly PhpDocInfoFactory $phpDocInfoFactory,
+    ) {
         RunSummary::registerShutdownHandler();
+    }
+
+    protected function phpDocInfoFactory(): PhpDocInfoFactory
+    {
+        return $this->phpDocInfoFactory;
     }
 
     public function getRuleDefinition(): RuleDefinition

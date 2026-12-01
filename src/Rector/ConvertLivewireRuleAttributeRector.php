@@ -20,6 +20,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Nop;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\Return_;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\Contract\Rector\ConfigurableRectorInterface;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
@@ -161,9 +162,15 @@ final class ConvertLivewireRuleAttributeRector extends AbstractRector implements
     use ResolvesRealtimeValidationMarker;
     use ShortCircuitsIrrelevantFiles;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly PhpDocInfoFactory $phpDocInfoFactory,
+    ) {
         RunSummary::registerShutdownHandler();
+    }
+
+    protected function phpDocInfoFactory(): PhpDocInfoFactory
+    {
+        return $this->phpDocInfoFactory;
     }
 
     public function configure(array $configuration): void

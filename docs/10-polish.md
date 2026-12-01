@@ -10,7 +10,7 @@ Narrows the `@return` on `rules()` from the wide `array<string, ValidationRule|s
 <summary>What qualifies, what is left alone</summary>
 
 - **Qualifying classes**: `FormRequest` subclasses anywhere in the ancestor chain, aliased imports included, and classes using `HasFluentRules` / `HasFluentValidation` / `HasFluentValidationForFilament` directly or through an ancestor.
-- **Narrowed**: methods with no `@return`, with `@return array`, or with the wide union this package's converters emit.
+- **Narrowed**: methods with no `@return`, with `@return array`, or with the wide union this package's converters emit. Also annotations whose values can only be strings, scalars or arrays (for example `array<string, list<string>>`), since those are false once every value is a FluentRule chain. When the file already uses the name `FluentRuleContract` for another class, or imports the contract under an alias, the rector writes the fully qualified name and adds no import.
 - **Left untouched**: user-customized annotations, `@inheritDoc`, widened unions and intersections, and any non-prose suffix.
 - **Skipped** when the returned array is not a single literal `Array_` (multi-return, builder variants, `RuleSet::from(...)`, collection pipelines), when any value is not a FluentRule chain (`Rule::in(...)`, `new Custom()`, closures, string rules, ternary, match), or when the method is `): ?array` or has unkeyed items.
 

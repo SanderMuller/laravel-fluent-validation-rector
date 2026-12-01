@@ -19,6 +19,7 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeVisitor;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\Contract\Rector\ConfigurableRectorInterface;
 use Rector\Rector\AbstractRector;
 use Rector\StaticTypeMapper\ValueObject\Type\FullyQualifiedObjectType;
@@ -103,6 +104,13 @@ final class UpdateRulesReturnTypeDocblockRector extends AbstractRector implement
     private const string CONTRACT_ANNOTATION_BODY = 'array<string, FluentRuleContract>';
 
     /**
+     * Written instead of `CONTRACT_ANNOTATION_BODY` when the file binds the
+     * `FluentRuleContract` short name to another class, or imports the
+     * contract under an alias.
+     */
+    private const string FQN_CONTRACT_ANNOTATION_BODY = 'array<string, \\SanderMuller\\FluentValidation\\Contracts\\FluentRuleContract>';
+
+    /**
      * FQN queued via the FileNode pending-imports queue whenever the
      * annotation is rewritten. String-referenced (not `::class`) so the rector
      * doesn't load the contract class at static-analysis time — the
@@ -111,9 +119,15 @@ final class UpdateRulesReturnTypeDocblockRector extends AbstractRector implement
      */
     private const string CONTRACT_FQN = FluentRuleContract::class;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly PhpDocInfoFactory $phpDocInfoFactory,
+    ) {
         RunSummary::registerShutdownHandler();
+    }
+
+    protected function phpDocInfoFactory(): PhpDocInfoFactory
+    {
+        return $this->phpDocInfoFactory;
     }
 
     public function getRuleDefinition(): RuleDefinition
@@ -463,7 +477,7 @@ CODE_SAMPLE
      */
     private const array ALREADY_NARROWED_BODIES = [
         self::CONTRACT_ANNOTATION_BODY,
-        'array<string, \\SanderMuller\\FluentValidation\\Contracts\\FluentRuleContract>',
+        self::FQN_CONTRACT_ANNOTATION_BODY,
     ];
 
     private function isFluentRuleChainValue(Expr $value): bool
@@ -572,6 +586,14 @@ CODE_SAMPLE
             return true;
         }
 
+        // A value type of only scalars and arrays (`array<string,
+        // list<string>>`) cannot hold the FluentRule chains every item has
+        // been proven to be. The annotation is false, so replacing it fixes
+        // it and drops no type the author meant to allow.
+        if ($this->annotationValueTypeCannotHoldRuleObject($body)) {
+            return true;
+        }
+
         return $this->annotationBodyIsLaravelContractNarrowable($body);
     }
 
@@ -636,12 +658,27 @@ CODE_SAMPLE
 
     private function emitContractAnnotation(ClassMethod $method): bool
     {
+        $useShortName = $this->canReferenceByShortName(self::CONTRACT_FQN);
+        $body = $useShortName ? self::CONTRACT_ANNOTATION_BODY : self::FQN_CONTRACT_ANNOTATION_BODY;
+
+        if (! $this->writeContractAnnotation($method, $body)) {
+            return false;
+        }
+
+        if ($useShortName) {
+            $this->queueContractUseImport();
+        }
+
+        return true;
+    }
+
+    private function writeContractAnnotation(ClassMethod $method, string $body): bool
+    {
         $doc = $method->getDocComment();
-        $contractTag = '@return ' . self::CONTRACT_ANNOTATION_BODY;
+        $contractTag = '@return ' . $body;
 
         if (! $doc instanceof Doc) {
-            $method->setDocComment(new Doc(sprintf("/**\n * %s\n */", $contractTag)));
-            $this->queueContractUseImport();
+            $this->replaceDocComment($method, sprintf("/**\n * %s\n */", $contractTag));
 
             return true;
         }
@@ -651,7 +688,7 @@ CODE_SAMPLE
         if (preg_match(self::RETURN_TAG_PATTERN, $text) === 1) {
             $replaced = (string) preg_replace(
                 self::RETURN_TAG_PATTERN,
-                '$1 ' . self::CONTRACT_ANNOTATION_BODY,
+                '$1 ' . addcslashes($body, '\\$'),
                 $text,
                 1,
             );
@@ -660,8 +697,7 @@ CODE_SAMPLE
                 return false;
             }
 
-            $method->setDocComment(new Doc($replaced));
-            $this->queueContractUseImport();
+            $this->replaceDocComment($method, $replaced);
 
             return true;
         }
@@ -679,7 +715,7 @@ CODE_SAMPLE
 
         $injected = preg_replace(
             '/([ \t]*)\*\/\s*$/',
-            "$1* {$contractTag}\n$1*/",
+            '$1* ' . addcslashes($contractTag, '\\$') . "\n\$1*/",
             $text,
             1,
         );
@@ -688,8 +724,7 @@ CODE_SAMPLE
             return false;
         }
 
-        $method->setDocComment(new Doc($injected));
-        $this->queueContractUseImport();
+        $this->replaceDocComment($method, $injected);
 
         return true;
     }

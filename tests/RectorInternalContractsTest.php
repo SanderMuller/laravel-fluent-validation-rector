@@ -3,6 +3,7 @@
 namespace SanderMuller\FluentValidationRector\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use ReflectionClass;
 use SanderMuller\FluentValidationRector\Rector\InlineMessageSurface;
@@ -81,6 +82,19 @@ final class RectorInternalContractsTest extends TestCase
                 . 'force multi-line output. Find the replacement attribute in your Rector '
                 . 'version and update multilineArray() accordingly.',
         );
+    }
+
+    /**
+     * `ReplacesDocComment` drops Rector's cached `PhpDocInfo` for a rewritten
+     * docblock: the node attribute and the factory's private by-object-id
+     * cache. If either name changes, Rector keeps reading the old docblock
+     * and removes the import the new one needs.
+     */
+    public function testDocCommentRefreshApiExists(): void
+    {
+        $this->assertTrue(defined(AttributeKey::class . '::PHP_DOC_INFO'));
+        $this->assertTrue(method_exists(PhpDocInfoFactory::class, 'createFromNode'));
+        $this->assertTrue(property_exists(PhpDocInfoFactory::class, 'phpDocInfosByObjectId'));
     }
 
     /**

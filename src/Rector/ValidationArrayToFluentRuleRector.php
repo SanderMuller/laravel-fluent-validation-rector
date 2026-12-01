@@ -15,6 +15,7 @@ use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassLike;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use Rector\StaticTypeMapper\ValueObject\Type\FullyQualifiedObjectType;
@@ -52,9 +53,15 @@ final class ValidationArrayToFluentRuleRector extends AbstractRector implements 
     use QualifiesForRulesProcessing;
     use ShortCircuitsIrrelevantFiles;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly PhpDocInfoFactory $phpDocInfoFactory,
+    ) {
         RunSummary::registerShutdownHandler();
+    }
+
+    protected function phpDocInfoFactory(): PhpDocInfoFactory
+    {
+        return $this->phpDocInfoFactory;
     }
 
     public function getRuleDefinition(): RuleDefinition

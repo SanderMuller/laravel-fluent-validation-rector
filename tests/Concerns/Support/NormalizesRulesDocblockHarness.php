@@ -2,17 +2,21 @@
 
 namespace SanderMuller\FluentValidationRector\Tests\Concerns\Support;
 
+use LogicException;
+use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use SanderMuller\FluentValidationRector\Rector\Concerns\NormalizesRulesDocblock;
 
 /**
- * Exposes `annotationBodyMatchesStandardUnionExactlyOrProse` as public so
- * unit tests can exercise the accept/reject matrix without routing through
- * a full rector pass.
+ * Exposes `annotationBodyMatchesStandardUnionExactlyOrProse` and
+ * `annotationValueTypeCannotHoldRuleObject` as public so unit tests can
+ * exercise the accept/reject matrix without routing through a full rector
+ * pass.
  */
 final class NormalizesRulesDocblockHarness
 {
     use NormalizesRulesDocblock {
         annotationBodyMatchesStandardUnionExactlyOrProse as public;
+        annotationValueTypeCannotHoldRuleObject as public;
     }
 
     /**
@@ -26,5 +30,14 @@ final class NormalizesRulesDocblockHarness
     protected function queueValidationRuleUseImport(): void
     {
         // intentionally empty
+    }
+
+    /**
+     * The predicates under test never replace a docblock, so the factory
+     * the replace path needs is never asked for.
+     */
+    protected function phpDocInfoFactory(): PhpDocInfoFactory
+    {
+        throw new LogicException('The harness does not replace docblocks.');
     }
 }

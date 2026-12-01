@@ -5,6 +5,21 @@ namespace SanderMuller\FluentValidationRector\Rector\Concerns;
 use Illuminate\Contracts\Validation\ValidationRule;
 use PhpParser\Comment\Doc;
 use PhpParser\Node\Stmt\ClassMethod;
+use PHPStan\PhpDocParser\Ast\ConstExpr\ConstFetchNode;
+use PHPStan\PhpDocParser\Ast\Type\ArrayShapeNode;
+use PHPStan\PhpDocParser\Ast\Type\ArrayTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\ConstTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\IdentifierTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\NullableTypeNode;
+use PHPStan\PhpDocParser\Ast\Type\TypeNode;
+use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
+use PHPStan\PhpDocParser\Lexer\Lexer;
+use PHPStan\PhpDocParser\Parser\ConstExprParser;
+use PHPStan\PhpDocParser\Parser\ParserException;
+use PHPStan\PhpDocParser\Parser\TokenIterator;
+use PHPStan\PhpDocParser\Parser\TypeParser;
+use PHPStan\PhpDocParser\ParserConfig;
 
 /**
  * Normalizes a stale narrow `@return` docblock on a mutated `rules()` method.
@@ -27,15 +42,40 @@ use PhpParser\Node\Stmt\ClassMethod;
  * "too broad, narrow your type" fixers. See the 0.4.14 changelog for the
  * rationale behind the exact union chosen.
  *
- * Docblocks that don't reference a FluentRule-family type are left alone —
- * the user may have written `@return array<string, mixed>` or a custom
- * supertype that's still correct post-mutation. Only narrow rule-typed
- * annotations are considered stale.
+ * An annotation whose values can only be scalars or arrays (for example
+ * `array<string, list<string>>`, written for string and array-tuple rules)
+ * is stale for the same reason: the converted body now holds rule objects.
+ *
+ * Other docblocks are left alone — the user may have written
+ * `@return array<string, mixed>` or a custom supertype that's still correct
+ * post-mutation.
  *
  * @internal
  */
 trait NormalizesRulesDocblock
 {
+    use ReplacesDocComment;
+    use ResolvesDocblockClassReference;
+
+    /**
+     * Type keywords whose values are scalars or arrays, never objects. A
+     * rules-array value typed only with these cannot hold a rule object,
+     * so the annotation is false once a rule converts to a FluentRule chain.
+     * Lowercase. `callable`, `iterable`, `object` and `mixed` are not here:
+     * each one admits an object.
+     *
+     * @var list<string>
+     */
+    private const array NON_OBJECT_TYPE_KEYWORDS = [
+        'string', 'non-empty-string', 'non-falsy-string', 'truthy-string', 'literal-string',
+        'non-empty-literal-string', 'lowercase-string', 'uppercase-string', 'numeric-string',
+        'class-string', 'interface-string', 'trait-string', 'enum-string', 'callable-string',
+        'int', 'integer', 'positive-int', 'negative-int', 'non-positive-int', 'non-negative-int',
+        'non-zero-int', 'float', 'double', 'bool', 'boolean', 'true', 'false', 'null',
+        'array-key', 'scalar', 'numeric',
+        'array', 'list', 'non-empty-array', 'non-empty-list',
+    ];
+
     /**
      * Short-name FluentRule-family types that signal a stale annotation.
      * These are the concrete classes `FluentRule::...()` factories return.
@@ -162,13 +202,16 @@ trait NormalizesRulesDocblock
             return false;
         }
 
-        if (! $this->annotationReferencesFluentRuleType($matches[2])) {
+        if (! $this->annotationReferencesFluentRuleType($matches[2])
+            && ! $this->annotationValueTypeCannotHoldRuleObject($matches[2])) {
             return false;
         }
 
+        $useShortName = $this->canReferenceByShortName(self::VALIDATION_RULE_CONTRACT_FQN);
+
         $replacement = (string) preg_replace(
             self::RETURN_TAG_PATTERN,
-            '$1 ' . self::STANDARD_RULES_ANNOTATION_BODY,
+            '$1 ' . addcslashes($useShortName ? self::STANDARD_RULES_ANNOTATION_BODY : self::LEGACY_FQN_STANDARD_RULES_ANNOTATION_BODY, '\\$'),
             $text,
             1,
         );
@@ -177,10 +220,119 @@ trait NormalizesRulesDocblock
             return false;
         }
 
-        $method->setDocComment(new Doc($replacement));
-        $this->queueValidationRuleUseImport();
+        $this->replaceDocComment($method, $replacement);
+
+        if ($useShortName) {
+            $this->queueValidationRuleUseImport();
+        }
 
         return true;
+    }
+
+    /**
+     * True when the annotation types the rules array with values that are
+     * only scalars or arrays, for example `array<string, list<string>>` or
+     * `array<string, string|array<mixed>>`. That shape is correct for
+     * string and array-tuple rules, but it is false once a rule in the body
+     * converts to a FluentRule chain (an object).
+     *
+     * Accepted outer shapes: `array<V>`, `array<string, V>`,
+     * `non-empty-array` of either, and `V[]`. The replacement declares string
+     * keys, so int-keyed shapes (`list<V>`, `array<int, V>`) are not
+     * accepted. Any other shape, a body that does not parse, or a non-prose
+     * suffix returns false, so the annotation stays as it is.
+     */
+    private function annotationValueTypeCannotHoldRuleObject(string $annotation): bool
+    {
+        $body = (string) preg_replace('/\s*\n[ \t]*\*\s*/', ' ', $annotation);
+        $body = trim((string) preg_replace('/^\s*\*\s*/', '', $body));
+
+        $type = $this->parseAnnotationType($body);
+
+        if ($type instanceof ArrayTypeNode) {
+            return $this->typeCannotHoldObject($type->type);
+        }
+
+        if (! $type instanceof GenericTypeNode
+            || ! in_array(strtolower($type->type->name), ['array', 'non-empty-array'], true)) {
+            return false;
+        }
+
+        if (count($type->genericTypes) === 2) {
+            [$keyType, $valueType] = $type->genericTypes;
+
+            return $keyType instanceof IdentifierTypeNode
+                && in_array(strtolower($keyType->name), ['string', 'non-empty-string'], true)
+                && $this->typeCannotHoldObject($valueType);
+        }
+
+        return count($type->genericTypes) === 1 && $this->typeCannotHoldObject($type->genericTypes[0]);
+    }
+
+    /**
+     * Parses the type at the start of an annotation body. Returns null when
+     * the body does not parse, or when the text after the type is not plain
+     * prose (the same rule `remainderIsProseOnly()` applies).
+     */
+    private function parseAnnotationType(string $body): ?TypeNode
+    {
+        if ($body === '') {
+            return null;
+        }
+
+        $config = new ParserConfig([]);
+        $tokens = new TokenIterator((new Lexer($config))->tokenize($body));
+
+        try {
+            $type = (new TypeParser($config, new ConstExprParser($config)))->parse($tokens);
+        } catch (ParserException) {
+            return null;
+        }
+
+        $remainder = substr($body, $tokens->currentTokenOffset());
+
+        if ($remainder !== '' && ! $this->remainderIsProseOnly(' ' . ltrim($remainder))) {
+            return null;
+        }
+
+        return $type;
+    }
+
+    private function typeCannotHoldObject(TypeNode $type): bool
+    {
+        if ($type instanceof IdentifierTypeNode) {
+            return in_array(strtolower($type->name), self::NON_OBJECT_TYPE_KEYWORDS, true);
+        }
+
+        if ($type instanceof GenericTypeNode) {
+            return in_array(strtolower($type->type->name), self::NON_OBJECT_TYPE_KEYWORDS, true);
+        }
+
+        if ($type instanceof ArrayTypeNode || $type instanceof ArrayShapeNode) {
+            return true;
+        }
+
+        // A literal is a scalar or an array. A class constant fetch can be
+        // an enum case, which is an object.
+        if ($type instanceof ConstTypeNode) {
+            return ! $type->constExpr instanceof ConstFetchNode;
+        }
+
+        if ($type instanceof NullableTypeNode) {
+            return $this->typeCannotHoldObject($type->type);
+        }
+
+        if ($type instanceof UnionTypeNode) {
+            foreach ($type->types as $member) {
+                if (! $this->typeCannotHoldObject($member)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     private function annotationReferencesFluentRuleType(string $annotation): bool
