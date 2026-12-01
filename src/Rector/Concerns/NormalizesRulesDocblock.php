@@ -157,11 +157,16 @@ trait NormalizesRulesDocblock
      *   - `* /` (docblock terminator)
      *   - `*` followed by only whitespace / EOL (visual separator)
      *
+     * The tag must start a docblock line (after `/**` or a leading `*`).
+     * An `@return` mentioned inside prose is not a tag, and rewriting it
+     * would leave the real tag stale. `\K` drops that line prefix from the
+     * match, so a replacement keeps it.
+     *
      * Capture groups:
      * - Group 1: the `@return` token (kept verbatim in the replacement).
      * - Group 2: the annotation body we test for staleness and overwrite.
      */
-    protected const string RETURN_TAG_PATTERN = '/(@return)\s+((?:(?:(?!\s*\*\/)[^\r\n])*(?:\n[ \t]*\*(?![ \t]*\r?\n|\s*@|\s*\/)(?:(?!\s*\*\/)[^\r\n])*)*))/';
+    protected const string RETURN_TAG_PATTERN = '/(?:^|\n)[ \t]*(?:\/\*\*|\*)[ \t]*\K(@return)\s+((?:(?:(?!\s*\*\/)[^\r\n])*(?:\n[ \t]*\*(?![ \t]*\r?\n|\s*@|\s*\/)(?:(?!\s*\*\/)[^\r\n])*)*))/';
 
     /**
      * Normalize the rules() method's `@return` annotation when it references a
