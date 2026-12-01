@@ -51,6 +51,7 @@ PEER_FEEDBACK.md
 .claude/skills/
 .config/boost/
 .github/prompts/
+/.config/boost.local.json
 # <<< boost (managed) <<<
 
 # Docs site (VitePress) — build output and deps, never the sources.
