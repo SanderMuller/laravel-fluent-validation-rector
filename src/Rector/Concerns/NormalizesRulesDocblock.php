@@ -259,7 +259,7 @@ trait NormalizesRulesDocblock
         }
 
         if (! $type instanceof GenericTypeNode
-            || ! in_array(strtolower($type->type->name), ['array', 'non-empty-array'], true)) {
+            || ! $this->genericBaseIs($type, ['array', 'non-empty-array'])) {
             return false;
         }
 
@@ -310,7 +310,7 @@ trait NormalizesRulesDocblock
         }
 
         if ($type instanceof GenericTypeNode) {
-            return in_array(strtolower($type->type->name), self::NON_OBJECT_TYPE_KEYWORDS, true);
+            return $this->genericBaseIs($type, self::NON_OBJECT_TYPE_KEYWORDS);
         }
 
         if ($type instanceof ArrayTypeNode || $type instanceof ArrayShapeNode) {
@@ -338,6 +338,18 @@ trait NormalizesRulesDocblock
         }
 
         return false;
+    }
+
+    /**
+     * A generic base can also be a class-like `NameNode` (newer
+     * phpdoc-parser); that is never one of the type keywords checked here.
+     *
+     * @param  list<string>  $keywords  lowercase
+     */
+    private function genericBaseIs(GenericTypeNode $type, array $keywords): bool
+    {
+        return $type->type instanceof IdentifierTypeNode
+            && in_array(strtolower($type->type->name), $keywords, true);
     }
 
     private function annotationReferencesFluentRuleType(string $annotation): bool
