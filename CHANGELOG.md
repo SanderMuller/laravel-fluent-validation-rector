@@ -2,6 +2,23 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.16.3 - 2026-12-01
+
+<!-- verified-sha: 316a2d00c07195abce272608ab0b8f642e6d3a96 -->
+### Changed
+
+- `UpdateRulesReturnTypeDocblockRector` now narrows `@return` types that allow only strings, scalars or arrays.
+- Converters now replace a strings-or-arrays `@return`, such as `array<string, list<string>>`, with the standard rules union.
+
+### Fixed
+
+- Fixed the `FluentRuleContract` import being removed when another rule had read the docblock first.
+- Fixed a duplicate `use` when the file already imports another class with the same short name.
+- Docblocks now use the fully qualified name when the contract is aliased or the file has several namespaces.
+- Fixed a `@return` mentioned in prose being rewritten instead of the real tag.
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.16.2...1.16.3
+
 ## 1.16.2 - 2026-11-20
 
 <!-- verified-sha: f86cb2c6fc787e812c7a6430521984a8b93498f3 -->
@@ -248,6 +265,7 @@ shadows) the renamed base `schema()`.
   
   
   
+  
   ```
   The line breaks are stamped only on the calls a rule creates, so calls
   already present inline in your source stay inline. Consumers no longer need a
@@ -301,6 +319,7 @@ shadows) the renamed base `schema()`.
   'items' => FluentRule::array()->nullable()->each(
       FluentRule::string()->nullable()->max(255)
   ),
+  
   
   
   
@@ -408,6 +427,7 @@ Performance release. The rule pipeline does substantially less work per file, an
   
   
   
+  
   ```
 - A literal-`null` condition is left untouched. `Rule::requiredIf(null)` is valid Laravel (the condition normalizes to `false`), but the native fluent method is typed `Closure|bool|string`, so rewriting to `->requiredIf(null)` would `TypeError` at runtime. The wrapper is preserved instead.
   
@@ -433,6 +453,7 @@ A multi-argument facade conditional (not valid Laravel usage) is also left as-is
   
   // after
   'role' => FluentRule::field()->nullable()->requiredIf(fn () => $this->isAdmin()),
+  
   
   
   
@@ -513,6 +534,7 @@ FluentRule::field('Agree to TOS')->required()->rule('accepted')
 // After
 FluentRule::accepted()->required()
 FluentRule::accepted('Agree to TOS')->required()
+
 
 
 
