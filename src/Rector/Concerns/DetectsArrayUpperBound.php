@@ -60,6 +60,9 @@ trait DetectsArrayUpperBound
         }
 
         foreach ($pending as [$key, $receiver]) {
+            // A class-constant key is grouped under `__concat_<Class>::<CONST>__`.
+            $key = (string) preg_replace('/__concat_(.+?)__/', '$1', $key);
+
             $this->logSkip(
                 $class,
                 sprintf("folded '%s.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to '%s'", $key, $key),

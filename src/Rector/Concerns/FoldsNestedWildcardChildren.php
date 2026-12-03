@@ -5,6 +5,7 @@ namespace SanderMuller\FluentValidationRector\Rector\Concerns;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use Rector\Rector\AbstractRector;
 
@@ -19,6 +20,17 @@ use Rector\Rector\AbstractRector;
  */
 trait FoldsNestedWildcardChildren
 {
+    /** Factories whose rule has `each()`: `list()` also returns an `ArrayRule`. */
+    private const array EACH_FACTORIES = ['array', 'list'];
+
+    private const array CHILDREN_FACTORIES = ['array', 'list', 'field'];
+
+    /** Calls that set the rules a later `each()` replaces, lowercased. */
+    private const array EACH_SETTERS = ['each', 'addeachrule', 'mergeeachrules'];
+
+    /** Calls that set the rules a later `children()` replaces, lowercased. */
+    private const array CHILDREN_SETTERS = ['children', 'addchildrule', 'mergechildrules'];
+
     /**
      * Build a single nested child value that has sub-children (wildcard and/or fixed).
      *
@@ -76,7 +88,7 @@ trait FoldsNestedWildcardChildren
         $childValue = $this->normalizeArrayRuleParent($entries[$directKey]['value']);
         $factory = $this->chainRootFactoryName($childValue);
 
-        if ($needsEach ? $factory === 'array' : in_array($factory, ['array', 'field'], true)) {
+        if (in_array($factory, $needsEach ? self::EACH_FACTORIES : self::CHILDREN_FACTORIES, true)) {
             return $this->foldKeepsExistingChain($childValue, $directKey, $needsEach, $partitioned['subFixed'] !== []) ? $childValue : null;
         }
 
@@ -131,9 +143,10 @@ trait FoldsNestedWildcardChildren
         $current = $chain;
 
         while ($current instanceof MethodCall && $this->fluentFactoryName($current) === null) {
-            $method = $current->name instanceof Identifier ? strtolower($current->name->toString()) : null;
+            $method = $current->name instanceof Identifier ? $current->name->toString() : '';
+            $lowerMethod = strtolower($method);
 
-            if (($method === 'each' && $addsEach) || ($method === 'children' && $addsChildren)) {
+            if (($addsEach && in_array($lowerMethod, self::EACH_SETTERS, true)) || ($addsChildren && in_array($lowerMethod, self::CHILDREN_SETTERS, true))) {
                 $this->logGroupSkip(sprintf(
                     "'%s' already calls %s() — folding its wildcard keys would replace those rules",
                     $key,
@@ -147,5 +160,17 @@ trait FoldsNestedWildcardChildren
         }
 
         return true;
+    }
+
+    /**
+     * A wildcard rule adds nothing over its folded children only when its
+     * factory adds no type: a bare `array()` or a `field()`. A typed root such
+     * as `string()` or keyed `array([...])` is a rule the fold would lose.
+     */
+    private function isUntypedWildcardRoot(Expr $root): bool
+    {
+        $factory = $this->fluentRuleStaticFactoryName($root);
+
+        return $factory === 'field' || ($factory === 'array' && $root instanceof StaticCall && $root->getArgs() === []);
     }
 }

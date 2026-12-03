@@ -1372,11 +1372,11 @@ CODE_SAMPLE
 
         $factory = $this->arrayCompatibleParentFactory($parentValue);
 
-        if (($eachItems !== [] || $eachScalar instanceof Expr) && $factory !== 'array') {
+        if (($eachItems !== [] || $eachScalar instanceof Expr) && ! in_array($factory, self::EACH_FACTORIES, true)) {
             return false;
         }
 
-        return $childrenItems === [] || in_array($factory, ['array', 'field'], true);
+        return $childrenItems === [] || in_array($factory, self::CHILDREN_FACTORIES, true);
     }
 
     /**
@@ -1651,8 +1651,7 @@ CODE_SAMPLE
             $current = $current->var;
         }
 
-        // The root should be a FluentRule::field() or FluentRule::array() call
-        return $current instanceof StaticCall;
+        return $this->isUntypedWildcardRoot($current);
     }
 
     /**

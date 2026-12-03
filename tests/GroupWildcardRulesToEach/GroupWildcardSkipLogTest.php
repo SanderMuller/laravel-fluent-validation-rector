@@ -276,6 +276,21 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
             "'meta.tags' already calls each() — folding its wildcard keys would replace those rules",
         ];
 
+        yield 'wildcard parent with a typed factory' => [
+            $base . 'skip_typed_wildcard_parent.php.inc',
+            "wildcard parent 'items.*' has type-specific rules that would be lost in grouping",
+        ];
+
+        yield 'nested wildcard parent with a typed factory' => [
+            $base . 'skip_typed_wildcard_parent.php.inc',
+            "wildcard parent 'meta.rows.*' has type-specific rules that would be lost in grouping",
+        ];
+
+        yield 'fold onto a parent with addEachRule()' => [
+            $base . 'skip_fold_onto_added_each_rule.php.inc',
+            "'items' already calls addEachRule() — folding its wildcard keys would replace those rules",
+        ];
+
         yield 'nested wildcard parent with type-specific rules' => [
             $base . 'skip_nested_non_redundant_wildcard_parent.php.inc',
             "wildcard parent 'meta.links.*' has type-specific rules that would be lost in grouping",
