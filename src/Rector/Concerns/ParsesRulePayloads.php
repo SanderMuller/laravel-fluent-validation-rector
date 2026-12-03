@@ -21,6 +21,7 @@ use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Type\ObjectType;
 use Rector\Rector\AbstractRector;
+use SanderMuller\FluentValidationRector\Internal\ExactNumericLiteral;
 
 /**
  * Recognises the three `->rule(...)` payload shapes a v1
@@ -396,7 +397,9 @@ trait ParsesRulePayloads
         }
 
         if (in_array($name, ['min', 'max', 'size'], true)) {
-            return $tail === '' ? null : [new Arg($this->literalForToken($tail))];
+            $literal = $tail === '' ? null : ExactNumericLiteral::fromToken($tail);
+
+            return $literal instanceof Expr ? [new Arg($literal)] : null;
         }
 
         if ($name === 'between') {
@@ -413,11 +416,7 @@ trait ParsesRulePayloads
         if (in_array($name, ['gt', 'gte', 'lt', 'lte'], true)) {
             // 1.19.0 sign helpers — only fire when the arg is the
             // literal zero (string-form spelling: `'0'` or `'0.0'`).
-            // Gate on the RAW token text BEFORE numeric coercion;
-            // `literalForToken` would map `'00'` and `'-0'` to the
-            // same `Int_(0)` node, broadening the match beyond the
-            // intended exact-zero spelling. Result is a zero-arg call
-            // (`->positive()`, not `->positive(0)`).
+            // Result is a zero-arg call (`->positive()`, not `->positive(0)`).
             return $this->isLiteralZeroToken($tail) ? [] : null;
         }
 
@@ -526,42 +525,14 @@ trait ParsesRulePayloads
             return null;
         }
 
-        return [
-            new Arg($this->literalForToken($parts[0])),
-            new Arg($this->literalForToken($parts[1])),
-        ];
-    }
+        $min = ExactNumericLiteral::fromToken($parts[0]);
+        $max = ExactNumericLiteral::fromToken($parts[1]);
 
-    /**
-     * Coerce a Laravel-rule-token argument substring to its AST literal.
-     *
-     * - Pure base-10 integers (incl. negative) → `Int_` so the typed-rule
-     *   `int` parameter accepts them.
-     * - Float-shaped numerics (incl. negative, e.g. `'1.5'`, `'-0.25'`)
-     *   → `Float_` so `NumericRule::min(int|float)` accepts them. Without
-     *   this, `'min:1.5'` rewrites would runtime-error.
-     * - Everything else → `String_` so the runtime sees exactly what the
-     *   user wrote (e.g. `'2mb'` for `FileRule::min` shorthand).
-     */
-    private function literalForToken(string $token): Expr
-    {
-        if ($token === '') {
-            return new String_($token);
+        if (! $min instanceof Expr || ! $max instanceof Expr) {
+            return null;
         }
 
-        $unsigned = $token[0] === '-' ? substr($token, 1) : $token;
-
-        if ($unsigned !== '' && ctype_digit($unsigned)) {
-            return new Int_((int) $token);
-        }
-
-        // Float shape: optional sign + digits + `.` + digits, no exponent
-        // (Laravel rule tokens don't use scientific notation).
-        if (preg_match('/^-?\d+\.\d+$/', $token) === 1) {
-            return new Float_((float) $token);
-        }
-
-        return new String_($token);
+        return [new Arg($min), new Arg($max)];
     }
 
     /**

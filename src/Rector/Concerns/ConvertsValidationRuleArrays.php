@@ -556,9 +556,9 @@ trait ConvertsValidationRuleArrays
                 return $this->wrapInRuleCall($expr, $value);
             }
 
-            $methodCall = $this->buildModifierCall($expr, $normalized, $parsed['args']);
+            $methodCall = $this->buildModifierCall($expr, $normalized, $parsed['args'], $type);
 
-            // Unknown modifier → escape hatch instead of bail
+            // No typed call for this modifier/argument → escape hatch instead of bail
             return $methodCall ?? $this->wrapInRuleCall($expr, $value);
         }
 
@@ -885,7 +885,7 @@ trait ConvertsValidationRuleArrays
             return null;
         }
 
-        // Other tuples with safe args: ['max', '50'] → ->rule(['max', '50'])
+        // Other tuples with safe args: ['max', 1.5] on a string → ->rule(['max', 1.5])
         // But if the tuple contains foreign class constants (BackedEnums),
         // ->rule() would fail because it implode()s the params. Bail instead.
         if ($this->tupleHasForeignClassConst($tuple)) {
@@ -921,7 +921,7 @@ trait ConvertsValidationRuleArrays
                 $argExprs[] = $item->value;
             }
 
-            $fluentCall = $this->buildModifierCallFromTupleExprArgs($expr, $ruleName, $argExprs);
+            $fluentCall = $this->buildModifierCallFromTupleExprArgs($expr, $ruleName, $argExprs, $type);
 
             if ($fluentCall instanceof MethodCall) {
                 return $fluentCall;

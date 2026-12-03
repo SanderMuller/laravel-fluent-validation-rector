@@ -20,10 +20,12 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\UnaryMinus;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Scalar\Float_;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
@@ -40,6 +42,7 @@ use Rector\PhpParser\Node\FileNode;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SanderMuller\FluentValidationRector\Internal\ExactNumericLiteral;
 use SanderMuller\FluentValidationRector\Internal\UnsafeParentsCache;
 use SplFileInfo;
 use UnexpectedValueException;
@@ -214,6 +217,18 @@ trait ConvertsValidationRuleStrings
         'max',
         'exactly',
         'digits',
+        'multipleOf',
+    ];
+
+    /**
+     * Rules whose `NumericRule` method takes `int|float`.
+     *
+     * @var list<string>
+     */
+    private const array FLOAT_ARG_NUMERIC_RULES = [
+        'min',
+        'max',
+        'between',
         'multipleOf',
     ];
 
@@ -1522,7 +1537,7 @@ trait ConvertsValidationRuleStrings
         'format',
     ];
 
-    private function buildModifierCall(Expr $expr, string $name, ?string $args): ?MethodCall
+    private function buildModifierCall(Expr $expr, string $name, ?string $args, string $type): ?MethodCall
     {
         if (in_array($name, self::SIMPLE_MODIFIERS, true)) {
             return $this->withFluentNewline(new MethodCall($expr, new Identifier($name)));
@@ -1533,13 +1548,19 @@ trait ConvertsValidationRuleStrings
         }
 
         if (in_array($name, self::NUMERIC_ARG_RULES, true)) {
+            $numericArg = $this->parseNumericArg($args, $name, $type);
+
+            if (! $numericArg instanceof Expr) {
+                return null;
+            }
+
             return $this->withFluentNewline(new MethodCall($expr, new Identifier($name), [
-                new Arg($this->parseNumericArg($args)),
+                new Arg($numericArg),
             ]));
         }
 
         if (in_array($name, self::TWO_NUMERIC_ARG_RULES, true)) {
-            return $this->buildTwoNumericArgCall($expr, $name, $args);
+            return $this->buildTwoNumericArgCall($expr, $name, $args, $type);
         }
 
         if (
@@ -1569,7 +1590,7 @@ trait ConvertsValidationRuleStrings
         return null;
     }
 
-    private function buildTwoNumericArgCall(Expr $expr, string $name, string $args): ?MethodCall
+    private function buildTwoNumericArgCall(Expr $expr, string $name, string $args, string $type): ?MethodCall
     {
         $argParts = explode(',', $args, 2);
 
@@ -1577,9 +1598,16 @@ trait ConvertsValidationRuleStrings
             return null;
         }
 
+        $min = $this->parseNumericArg($argParts[0], $name, $type);
+        $max = $this->parseNumericArg($argParts[1], $name, $type);
+
+        if (! $min instanceof Expr || ! $max instanceof Expr) {
+            return null;
+        }
+
         return $this->withFluentNewline(new MethodCall($expr, new Identifier($name), [
-            new Arg($this->parseNumericArg($argParts[0])),
-            new Arg($this->parseNumericArg($argParts[1])),
+            new Arg($min),
+            new Arg($max),
         ]));
     }
 
@@ -1588,15 +1616,23 @@ trait ConvertsValidationRuleStrings
      *
      * Lowers array-form rule tuples like ['max', 65535] and ['between', 3, 100]
      * directly to fluent method calls (->max(65535), ->between(3, 100)) using
-     * the tuple's already-parsed Expr arguments, instead of routing through
-     * string reparsing. Returns null when the tuple's rule name or arity doesn't
-     * match a known fluent method — caller is expected to fall back to the
+     * the tuple's Expr arguments. Returns null when the tuple's rule name or
+     * arity doesn't match a known fluent method, or a numeric argument isn't
+     * accepted for the type — caller is expected to fall back to the
      * ->rule(['name', ...]) escape hatch.
      *
      * @param  list<Expr>  $argExprs  tuple arguments in source order, without the rule name
      */
-    private function buildModifierCallFromTupleExprArgs(Expr $expr, string $name, array $argExprs): ?MethodCall
+    private function buildModifierCallFromTupleExprArgs(Expr $expr, string $name, array $argExprs, string $type): ?MethodCall
     {
+        if (in_array($name, self::NUMERIC_ARG_RULES, true) || in_array($name, self::TWO_NUMERIC_ARG_RULES, true)) {
+            $argExprs = $this->numericTupleArgs($argExprs, $name, $type);
+
+            if ($argExprs === null) {
+                return null;
+            }
+        }
+
         $argCount = count($argExprs);
 
         if (in_array($name, self::SIMPLE_MODIFIERS, true)) {
@@ -1667,7 +1703,7 @@ trait ConvertsValidationRuleStrings
                 continue;
             }
 
-            $modifiers[] = ['name' => $normalized, 'args' => $parsed['args']];
+            $modifiers[] = ['name' => $normalized, 'args' => $parsed['args'], 'raw' => $part];
         }
 
         // Property-type inference: when the rule string has no type token
@@ -1705,15 +1741,15 @@ trait ConvertsValidationRuleStrings
 
         foreach ($modifiers as $modifier) {
             if (! $this->isModifierValidForType($resolvedType, $modifier['name'])) {
-                $expr = $this->wrapInRuleEscapeHatch($expr, $modifier['name'], $modifier['args']);
+                $expr = $this->wrapInRuleEscapeHatch($expr, $modifier['raw']);
 
                 continue;
             }
 
-            $methodCall = $this->buildModifierCall($expr, $modifier['name'], $modifier['args']);
+            $methodCall = $this->buildModifierCall($expr, $modifier['name'], $modifier['args'], $resolvedType);
 
             if (! $methodCall instanceof MethodCall) {
-                $expr = $this->wrapInRuleEscapeHatch($expr, $modifier['name'], $modifier['args']);
+                $expr = $this->wrapInRuleEscapeHatch($expr, $modifier['raw']);
 
                 continue;
             }
@@ -1724,10 +1760,8 @@ trait ConvertsValidationRuleStrings
         return $expr;
     }
 
-    private function wrapInRuleEscapeHatch(Expr $expr, string $name, ?string $args): MethodCall
+    private function wrapInRuleEscapeHatch(Expr $expr, string $ruleString): MethodCall
     {
-        $ruleString = $args !== null ? $name . ':' . $args : $name;
-
         return $this->withFluentNewline(new MethodCall($expr, new Identifier('rule'), [
             new Arg(new String_($ruleString)),
         ]));
@@ -1769,13 +1803,62 @@ trait ConvertsValidationRuleStrings
         return $this->withFluentNewline(new MethodCall($expr, new Identifier($method), $callArgs));
     }
 
-    private function parseNumericArg(string $value): Int_|String_
+    /**
+     * Returns an `Int_`/`Float_` literal the typed method accepts, or null to
+     * keep the `->rule(...)` escape hatch: a string argument to a typed `int`
+     * parameter throws a TypeError under `strict_types`.
+     */
+    private function parseNumericArg(string $value, string $rule, string $type): Int_|Float_|null
     {
-        if (ctype_digit($value) || (str_starts_with($value, '-') && ctype_digit(substr($value, 1)))) {
-            return new Int_((int) $value);
+        $literal = ExactNumericLiteral::fromToken($value);
+
+        if ($literal instanceof Int_) {
+            return $literal;
         }
 
-        return new String_($value);
+        return $literal instanceof Float_ && $this->acceptsFloatArg($rule, $type) ? $literal : null;
+    }
+
+    /**
+     * Tuple-form counterpart of parseNumericArg(): a string or float literal
+     * (negated or not) is checked the same way. Any other expression is passed
+     * through: an int is always accepted, and a non-literal's runtime type is
+     * unknown here. Null when any argument is rejected.
+     *
+     * @param  list<Expr>  $args
+     * @return list<Expr>|null
+     */
+    private function numericTupleArgs(array $args, string $rule, string $type): ?array
+    {
+        $result = [];
+
+        foreach ($args as $arg) {
+            if ($arg instanceof String_) {
+                $arg = $this->parseNumericArg($arg->value, $rule, $type);
+            } elseif ($this->isFloatLiteral($arg) && ! $this->acceptsFloatArg($rule, $type)) {
+                $arg = null;
+            }
+
+            if (! $arg instanceof Expr) {
+                return null;
+            }
+
+            $result[] = $arg;
+        }
+
+        return $result;
+    }
+
+    private function isFloatLiteral(Expr $expr): bool
+    {
+        return $expr instanceof Float_
+            || ($expr instanceof UnaryMinus && $expr->expr instanceof Float_);
+    }
+
+    private function acceptsFloatArg(string $rule, string $type): bool
+    {
+        return in_array($type, ['numeric', 'integer'], true)
+            && in_array($rule, self::FLOAT_ARG_NUMERIC_RULES, true);
     }
 
     private function normalizeRuleName(string $name): string

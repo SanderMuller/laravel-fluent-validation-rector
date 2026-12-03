@@ -219,6 +219,18 @@ final class ValidationEquivalenceTest extends TestCase
             'fluentRules' => ['count' => FluentRule::integer()->required()->min(5)->max(100)],
         ];
 
+        yield 'numeric + decimal min — below the bound' => [
+            'data' => ['price' => 0.005],
+            'stringRules' => ['price' => 'required|numeric|min:0.01'],
+            'fluentRules' => ['price' => FluentRule::numeric()->required()->min(0.01)],
+        ];
+
+        yield 'numeric + decimal min — on the bound' => [
+            'data' => ['price' => 0.01],
+            'stringRules' => ['price' => 'required|numeric|min:0.01'],
+            'fluentRules' => ['price' => FluentRule::numeric()->required()->min(0.01)],
+        ];
+
         yield 'in — value not in list' => [
             'data' => ['role' => 'banned'],
             'stringRules' => ['role' => 'required|string|in:admin,editor,viewer'],

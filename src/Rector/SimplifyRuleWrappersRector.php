@@ -6,8 +6,10 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\UnaryMinus;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\Float_;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\PrettyPrinter\Standard;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -492,6 +494,18 @@ CODE_SAMPLE
             return null;
         }
 
+        if (! $this->stringArgsAccepted($ruleArgs, $resolution['class'], $targetMethod)) {
+            $shortClass = (new ReflectionClass($resolution['class']))->getShortName();
+
+            $this->logSkipForCall($node, sprintf(
+                '%s() on %s does not accept a string token — leaving as escape hatch',
+                $targetMethod,
+                $shortClass,
+            ));
+
+            return null;
+        }
+
         $this->processedCalls[$node] = true;
 
         return $this->withFluentNewline(new MethodCall($node->var, new Identifier($targetMethod), $ruleArgs));
@@ -501,12 +515,46 @@ CODE_SAMPLE
     private function argsContainFloat(array $args): bool
     {
         foreach ($args as $arg) {
-            if ($arg->value instanceof Float_) {
+            $value = $arg->value instanceof UnaryMinus ? $arg->value->expr : $arg->value;
+
+            if ($value instanceof Float_) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Whether every string-literal arg lands on a parameter that accepts a
+     * string. `'max:1e3'` keeps its token as a string, and passing it to
+     * `NumericRule::max(int|float)` throws a TypeError under `strict_types`.
+     *
+     * @param  list<Arg>  $args
+     * @param  class-string  $class
+     */
+    private function stringArgsAccepted(array $args, string $class, string $method): bool
+    {
+        $params = (new ReflectionMethod($class, $method))->getParameters();
+
+        foreach ($args as $i => $arg) {
+            if (! $arg->value instanceof String_ || ! isset($params[$i])) {
+                continue;
+            }
+
+            $type = $params[$i]->getType();
+            $members = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
+
+            foreach ($members as $member) {
+                if (! $member instanceof ReflectionNamedType || in_array($member->getName(), ['string', 'mixed'], true)) {
+                    continue 2;
+                }
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
