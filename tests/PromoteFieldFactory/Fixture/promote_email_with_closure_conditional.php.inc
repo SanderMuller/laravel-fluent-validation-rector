@@ -1,6 +1,6 @@
 <?php
 
-namespace SanderMuller\FluentValidationRector\Tests\PromoteFieldFactoryPresenceOrder\Fixture\RunsFirst;
+namespace SanderMuller\FluentValidationRector\Tests\PromoteFieldFactory\Fixture;
 
 use Illuminate\Validation\Rules\Email;
 use SanderMuller\FluentValidation\FluentRule;
@@ -18,7 +18,7 @@ $rules = [
 -----
 <?php
 
-namespace SanderMuller\FluentValidationRector\Tests\PromoteFieldFactoryPresenceOrder\Fixture\RunsFirst;
+namespace SanderMuller\FluentValidationRector\Tests\PromoteFieldFactory\Fixture;
 
 use SanderMuller\FluentValidation\FluentRule;
 

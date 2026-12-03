@@ -2,19 +2,13 @@
 
 use Illuminate\Validation\Rules\Password;
 use SanderMuller\FluentValidation\FluentRule;
-use SanderMuller\FluentValidation\Rules\PasswordRule;
 
 /**
  * Promotion of notIn() before the Password hop and different() anywhere to
  * `password()`. Pairs copied from tests/PromoteFieldFactoryPasswordModifiers/
  * Fixture/promote_password_with_not_in_before_password_rule.php.inc and
- * promote_password_with_different.php.inc. PasswordRule has both methods
- * from laravel-fluent-validation 1.45 on; the rector skips the promotion
- * before that.
+ * promote_password_with_different.php.inc.
  */
-if (! method_exists(PasswordRule::class, 'notIn') || ! method_exists(PasswordRule::class, 'different')) {
-    return ['skip' => 'PasswordRule has no notIn() or different() on this version; the rector does not promote.'];
-}
 
 return [
     'rules_before' => [

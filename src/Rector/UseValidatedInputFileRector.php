@@ -116,7 +116,7 @@ CODE_SAMPLE,
             return null;
         }
 
-        if (! $this->isPackageValidatedInput($read->var) || ! $this->validatedInputHasMethod('file')) {
+        if (! $this->isPackageValidatedInput($read->var)) {
             return null;
         }
 

@@ -28,8 +28,6 @@ public function schema(FluentSchema $rules): array
 
 **It only fires on `HasFluentRules` users.** The trait's `createDefaultValidator()` is the only runtime that dispatches a `schema(FluentSchema)` method, detected by the typed first parameter the container resolves. A plain FormRequest without the trait, a Livewire component (`HasFluentValidation` has no `schema()` hook), and a Filament page would all silently lose validation if `rules()` were renamed, so they are left alone. The gate resolves the trait directly, through `FluentFormRequest`, or through any ancestor.
 
-**It no-ops on an older install.** The builder and its dispatch shipped in fluent-validation 1.31. A reflection-time probe for the `FluentSchema` class makes the rule emit zero rewrites without it, because there `createDefaultValidator` still calls `rules()` and a converted `schema()` would never run. The composer floor is `^1.32`; the probe guards a path or dev install that bypasses it.
-
 <details>
 <summary>What it rewrites</summary>
 

@@ -11,7 +11,7 @@ A plain `email` rule converts to `FluentRule::email(defaults: false)`. `FluentRu
 Both converters can change the error messages of a field that fails, but not whether it fails:
 
 - `email()`, `url()`, `uuid()` and `ip()` add Laravel's implicit `string` rule. A non-string value then gets a "must be a string" message before the format message. Laravel's own format rules already reject a non-string.
-- On laravel-fluent-validation 1.42.0 and later, `email()` runs its format check right after `string`. So `'required|max:255|email'` reports `email` before `max` when both fail, the order of `required|string|email|max:255`.
+- `email()` runs its format check right after `string`. So `'required|max:255|email'` reports `email` before `max` when both fail, the order of `required|string|email|max:255`.
 
 Email modes map to methods: `email:rfc,dns` becomes `FluentRule::email()->rfcCompliant()->validateMxRecord()`, and `strict`, `spoof`, `filter` and `filter_unicode` map the same way. Explicit modes replace the app defaults, so these chains do not need `defaults: false`. A rule with an unknown email mode, or a different type rule with arguments (for example `array:name,email`), stays unconverted.
 
@@ -29,7 +29,7 @@ Array-based rules (`['required', 'string', Rule::unique(...)]`), including `Rule
 - **Numeric arguments** (`min:0.01`, `['max', '255']`) become int or float literals. A float goes only to `numeric()` / `integer()` `min`, `max`, `between` and `multipleOf`. An argument the typed method can't take, or that would not print back unchanged (`1e3`, `1.50`), keeps the rule in `->rule(...)`.
 - **COMMA_SEPARATED conditional rules** keep strict string-like args, to avoid `Closure|bool|string $field` overload ambiguity.
 - **Dynamic concat rule strings** (`'required_if_accepted:' . $field`) lower to the native method when the rule name is a static leading literal and the rule takes the tail as one string. Otherwise they stay on a string-coercion-safe `->rule(<concat>)`.
-- **`Rule::` presence conditionals** (`requiredIf`, `requiredUnless`, `excludeIf`, `excludeUnless`, `prohibitedIf`, `prohibitedUnless`) convert when the argument is a closure or bool literal; matching is case-insensitive. Any other shape could be read as a *field name*, so the native array stays. On laravel-fluent-validation 1.45.0 and older, an array that would become `password()` or `email()` stays as it is when it holds one of these conditionals, or a `new` of its rule class, because those versions run the conditional after the password or email check.
+- **`Rule::` presence conditionals** (`requiredIf`, `requiredUnless`, `excludeIf`, `excludeUnless`, `prohibitedIf`, `prohibitedUnless`) convert when the argument is a closure or bool literal; matching is case-insensitive. Any other shape could be read as a *field name*, so the native array stays.
 - **Composite `Rule::` builders bail**: `Rule::when()` / `Rule::unless()` (`ConditionalRules`) and `Rule::forEach()` (`NestedRules`) have no faithful fluent equivalent.
 
 </details>

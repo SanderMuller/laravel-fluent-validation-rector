@@ -126,7 +126,7 @@ CODE_SAMPLE,
             return null;
         }
 
-        if (! $this->isPackageValidatedInput($condition->var) || ! $this->validatedInputHasMethod('nullableString')) {
+        if (! $this->isPackageValidatedInput($condition->var)) {
             return null;
         }
 

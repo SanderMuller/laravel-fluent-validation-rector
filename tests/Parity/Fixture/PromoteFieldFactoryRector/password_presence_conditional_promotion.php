@@ -2,18 +2,12 @@
 
 use Illuminate\Validation\Rules\Password;
 use SanderMuller\FluentValidation\FluentRule;
-use SanderMuller\FluentValidationRector\Internal\PresenceConditionalOrder;
 
 /**
  * Promotion of a closure or bool presence conditional to `password()`.
- * Pair copied from tests/PromoteFieldFactoryPresenceOrder/Fixture/RunsFirst/
- * promote_password_with_closure_conditional.php.inc. The rector promotes
- * only when the installed version compiles the conditional before the
- * Password object, so the pair runs under the same probe.
+ * Pair copied from tests/PromoteFieldFactory/Fixture/
+ * promote_password_with_closure_conditional.php.inc.
  */
-if (! PresenceConditionalOrder::runsFirst('password')) {
-    return ['skip' => 'password() compiles presence conditionals after the Password object on this version; the rector does not promote.'];
-}
 
 return [
     'rules_before' => [

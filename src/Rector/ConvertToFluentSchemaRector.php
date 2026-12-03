@@ -87,12 +87,6 @@ final class ConvertToFluentSchemaRector extends AbstractRector implements Docume
      */
     private const array BUILDER_PARAM_CANDIDATES = ['rules', 'schema', 'rulesBuilder', 'fluentSchema', 'validationSchema'];
 
-    /**
-     * Memoized result of the reflection-time surface probe {@see
-     * schemaBuilderSupported()}.
-     */
-    private ?bool $schemaBuilderSupported = null;
-
     public function __construct()
     {
         RunSummary::registerShutdownHandler();
@@ -156,22 +150,6 @@ CODE_SAMPLE
      */
     public function refactor(Node $node): ?Node
     {
-        // Reflection-time surface probe. The schema(FluentSchema $rules) builder
-        // and its runtime dispatch (HasFluentRules::createDefaultValidator
-        // resolving a FluentSchema-typed method) shipped in laravel-fluent-
-        // validation 1.31; the schema()/rules() merge in 1.32. On an OLDER
-        // installed package FluentSchema does not exist and createDefaultValidator
-        // still calls rules() — so a converted schema() method would never be
-        // dispatched, silently disabling validation (and stranding rules() the
-        // runtime still calls). Emit zero rewrites there rather than produce code
-        // the installed runtime can't run. The composer floor is ^1.32; this
-        // guards consumers who run the rule against an older package anyway
-        // (e.g. a path/dev install that bypasses the constraint). Mirrors
-        // InlineMessageParamRector's ^1.20 surface probe.
-        if (! $this->schemaBuilderSupported()) {
-            return null;
-        }
-
         // File-level relevance gate — a file with no FluentRule / rules()
         // surface has nothing for this rule to reshape.
         if (! $this->currentFileLooksRuleBearing()) {
@@ -210,17 +188,6 @@ CODE_SAMPLE
         }
 
         return $node;
-    }
-
-    /**
-     * Whether the installed laravel-fluent-validation exposes the FluentSchema
-     * builder (1.31+). Probed by class existence and memoized for the run — a
-     * cheap gate that no-ops the whole rule on an older package whose runtime
-     * would never dispatch a converted schema() method.
-     */
-    private function schemaBuilderSupported(): bool
-    {
-        return $this->schemaBuilderSupported ??= class_exists(FluentSchema::class);
     }
 
     /**

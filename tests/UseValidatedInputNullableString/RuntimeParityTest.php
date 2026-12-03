@@ -28,12 +28,6 @@ function uploadedFile(): UploadedFile
     return new UploadedFile(__FILE__, 'upload.php', null, null, true);
 }
 
-beforeEach(function (): void {
-    if (! method_exists(ValidatedInput::class, 'nullableString')) {
-        $this->markTestSkipped('The installed laravel-fluent-validation has no ValidatedInput::nullableString().');
-    }
-});
-
 it('gives the same string for every value a string field can hold', function (mixed $value): void {
     $safe = validatedInputFor($value);
 
@@ -65,10 +59,6 @@ it('differs for a bool, an array or an object', function (mixed $value, string $
 
 it('gives the same result for file() as the instanceof ternary', function (mixed $value): void {
     $safe = validatedInputFor($value);
-
-    if (! method_exists($safe, 'file')) {
-        $this->markTestSkipped('The installed laravel-fluent-validation has no ValidatedInput::file().');
-    }
 
     $ternary = $safe->input('field') instanceof UploadedFile ? $safe->input('field') : null;
 

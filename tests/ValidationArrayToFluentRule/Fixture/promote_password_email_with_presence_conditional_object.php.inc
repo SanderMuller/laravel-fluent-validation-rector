@@ -1,6 +1,6 @@
 <?php
 
-namespace SanderMuller\FluentValidationRector\Tests\ValidationArrayPresenceOrder\Fixture\RunsFirst;
+namespace SanderMuller\FluentValidationRector\Tests\ValidationArrayToFluentRule\Fixture;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,7 +29,7 @@ class PresenceConditionalPasswordEmailRequest extends FormRequest
 -----
 <?php
 
-namespace SanderMuller\FluentValidationRector\Tests\ValidationArrayPresenceOrder\Fixture\RunsFirst;
+namespace SanderMuller\FluentValidationRector\Tests\ValidationArrayToFluentRule\Fixture;
 
 use SanderMuller\FluentValidation\FluentRule;
 use Illuminate\Foundation\Http\FormRequest;

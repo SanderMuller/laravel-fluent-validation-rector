@@ -13,14 +13,12 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
-use PhpParser\Node\Scalar\String_;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use ReflectionClass;
 use ReflectionMethod;
 use SanderMuller\FluentValidation\Rules\EmailRule;
 use SanderMuller\FluentValidation\Rules\PasswordRule;
-use SanderMuller\FluentValidationRector\Internal\PresenceConditionalOrder;
 use WeakMap;
 
 /**
@@ -64,28 +62,6 @@ trait PromotesPasswordEmailFactory
     private const array DIVERGENT_MODIFIER_BLOCKLIST = [
         PasswordRule::class => ['min', 'max'],
     ];
-
-    /**
-     * Conditionals that add a rule object (not a rule string) when the first
-     * argument is a closure or a bool. `StringRule` compiles that object
-     * before the embedded Password / Email object. Up to laravel-fluent-
-     * validation 1.45.0, `PasswordRule` and `EmailRule` compiled it after.
-     * For `excludeIf(fn () => true)` the Password or email check then ran
-     * before the exclude and failed a value that `string()` skipped. On such
-     * a version promotion is only safe when the first argument is a string
-     * literal (a field name); `PresenceConditionalOrder` detects the version.
-     *
-     * @var array<class-string, list<string>>
-     */
-    private const array OBJECT_CONDITIONAL_MODIFIERS = [
-        PasswordRule::class => self::OBJECT_CONDITIONALS,
-        EmailRule::class => self::OBJECT_CONDITIONALS,
-    ];
-
-    /**
-     * @var list<string>
-     */
-    private const array OBJECT_CONDITIONALS = ['requiredIf', 'requiredUnless', 'excludeIf', 'excludeUnless', 'prohibitedIf', 'prohibitedUnless'];
 
     /**
      * Modifiers the target always compiles before its embedded rule object.
@@ -243,10 +219,6 @@ trait PromotesPasswordEmailFactory
                 return false;
             }
 
-            if ($this->addsConditionalRuleObject($hop, $targetClass, $methodName)) {
-                return false;
-            }
-
             if ($index > $matchedIndex && in_array($methodName, self::COMPILED_BEFORE_EMBEDDED_RULE[$targetClass] ?? [], true)) {
                 return false;
             }
@@ -257,26 +229,6 @@ trait PromotesPasswordEmailFactory
         }
 
         return true;
-    }
-
-    /**
-     * @param  class-string  $targetClass
-     */
-    private function addsConditionalRuleObject(MethodCall $hop, string $targetClass, string $methodName): bool
-    {
-        if (! in_array($methodName, self::OBJECT_CONDITIONAL_MODIFIERS[$targetClass] ?? [], true)) {
-            return false;
-        }
-
-        // laravel-fluent-validation 1.45.1+ compiles the conditional first in
-        // password() / email() too, so the order matches string() again.
-        if (PresenceConditionalOrder::runsFirst($targetClass === PasswordRule::class ? 'password' : 'email')) {
-            return false;
-        }
-
-        $first = $hop->args[0] ?? null;
-
-        return ! $first instanceof Arg || ! $first->value instanceof String_;
     }
 
     /**

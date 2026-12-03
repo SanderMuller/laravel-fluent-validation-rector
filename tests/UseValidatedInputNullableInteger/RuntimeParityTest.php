@@ -11,12 +11,6 @@ use SanderMuller\FluentValidation\ValidatedInput;
 
 const MISSING = '__missing__';
 
-beforeEach(function (): void {
-    if (! method_exists(ValidatedInput::class, 'nullableInteger')) {
-        $this->markTestSkipped('The installed laravel-fluent-validation has no ValidatedInput::nullableInteger().');
-    }
-});
-
 it('gives the same result as the filled() ternary for every value', function (mixed $value): void {
     $safe = new ValidatedInput($value === MISSING ? [] : ['rank' => $value]);
 

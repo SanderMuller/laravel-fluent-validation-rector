@@ -5,18 +5,13 @@ use Illuminate\Validation\Rules\Email;
 use Illuminate\Validation\Rules\ExcludeIf;
 use Illuminate\Validation\Rules\Password;
 use SanderMuller\FluentValidation\FluentRule;
-use SanderMuller\FluentValidationRector\Internal\PresenceConditionalOrder;
 
 /**
  * Array conversion of password and email rules that hold a presence
- * conditional object. Pair copied from tests/ValidationArrayPresenceOrder/
- * Fixture/RunsFirst/promote_password_email_with_presence_conditional_object.php.inc,
- * with a failing prohibitedIf(true) added. The converter converts these
- * arrays only when the installed version compiles the conditional first.
+ * conditional object. Pair copied from tests/ValidationArrayToFluentRule/
+ * Fixture/promote_password_email_with_presence_conditional_object.php.inc,
+ * with a failing prohibitedIf(true) added.
  */
-if (! PresenceConditionalOrder::runsFirst('password') || ! PresenceConditionalOrder::runsFirst('email')) {
-    return ['skip' => 'password() or email() compiles presence conditionals last on this version; the converter keeps the array.'];
-}
 
 return [
     'rules_before' => [

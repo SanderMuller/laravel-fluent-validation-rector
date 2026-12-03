@@ -37,22 +37,7 @@ use SanderMuller\FluentValidation\ValidatedInput;
  */
 trait MatchesValidatedInputReads
 {
-    private const string VALIDATED_INPUT_CLASS = ValidatedInput::class;
-
     private const array STRINGABLE_TERMINALS = ['value', 'tostring', '__tostring'];
-
-    /** @var array<string, bool> */
-    private static array $validatedInputMethodAvailable = [];
-
-    /**
-     * True when the installed package version has the accessor. An older
-     * version would get a call to a method that does not exist.
-     */
-    private function validatedInputHasMethod(string $method): bool
-    {
-        return self::$validatedInputMethodAvailable[$method] ??= class_exists(self::VALIDATED_INPUT_CLASS)
-            && method_exists(self::VALIDATED_INPUT_CLASS, $method);
-    }
 
     /**
      * True when PHPStan types the expression as the package `ValidatedInput`.

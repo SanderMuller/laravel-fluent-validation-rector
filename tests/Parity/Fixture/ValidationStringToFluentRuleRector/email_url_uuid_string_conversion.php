@@ -1,6 +1,5 @@
 <?php declare(strict_types=1);
 
-use Composer\InstalledVersions;
 use SanderMuller\FluentValidation\FluentRule;
 use SanderMuller\FluentValidationRector\Tests\Parity\DivergenceCategory;
 
@@ -34,13 +33,10 @@ return [
         'integers' => ['address' => 42, 'website' => 42, 'token' => 42],
     ],
     'allowed_divergences' => [
-        // laravel-fluent-validation 1.42.0 moved the format check before max.
-        ...(version_compare(InstalledVersions::getVersion('sandermuller/laravel-fluent-validation') ?? '0', '1.42.0', '>=')
-            ? ['too long and not an email' => [
-                'category' => DivergenceCategory::OrderDependentPipeline,
-                'rationale' => 'email() reports the format check before max, the order of required|string|email|max:255',
-            ]]
-            : []),
+        'too long and not an email' => [
+            'category' => DivergenceCategory::OrderDependentPipeline,
+            'rationale' => 'email() reports the format check before max, the order of required|string|email|max:255',
+        ],
         'integers' => [
             'category' => DivergenceCategory::AddedTypeMessage,
             'rationale' => 'the typed factories add string; email, url and uuid already reject an integer',
