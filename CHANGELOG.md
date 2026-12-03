@@ -2,6 +2,23 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.17.0 - 2026-12-03
+
+<!-- verified-sha: 2266a39e7e5d69b529435ae46a4b90e978d41d71 -->
+### Changed
+
+- **Requires `sandermuller/laravel-fluent-validation` ^1.45.1** (was ^1.32.0). Older versions report `max` before the email format check, and compile presence conditionals after the password and email checks. On an older fluent-validation, pin the rector to `>=1.9 <1.17`.
+- `ConvertToFluentSchemaRector`, the `UseValidatedInput*` rules and the password/email conversions no longer check which fluent-validation version is installed.
+
+### Fixed
+
+- Fixed decimal arguments becoming strings: `'numeric|min:0.01'` gave `->min('0.01')`, which throws a `TypeError` under `strict_types`. It now gives `->min(0.01)`. The same applies to `max`, `between` and `multipleOf`, and to tuples such as `['min', '0.01']` and `['max', '255']`.
+- An argument that the typed method can't take exactly now stays in `->rule(...)`. Examples: a decimal on an `int` method (`string|max:1.5`, `digits:1.5`), `1e3`, `1.50`, and numbers that would round.
+- `SimplifyRuleWrappersRector` no longer turns `->rule('max:1e3')` into `->max('1e3')` or `->rule(['min', -1.5])` on a string rule into `->min(-1.5)`.
+- When `SimplifyFluentRuleRector` merges `min()` and `max()` into `between()`, a multi-line `->each([...])` array in the same chain keeps one item per line.
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.16.3...1.17.0
+
 ## 1.16.3 - 2026-12-01
 
 <!-- verified-sha: 316a2d00c07195abce272608ab0b8f642e6d3a96 -->
@@ -266,6 +283,7 @@ shadows) the renamed base `schema()`.
   
   
   
+  
   ```
   The line breaks are stamped only on the calls a rule creates, so calls
   already present inline in your source stay inline. Consumers no longer need a
@@ -319,6 +337,7 @@ shadows) the renamed base `schema()`.
   'items' => FluentRule::array()->nullable()->each(
       FluentRule::string()->nullable()->max(255)
   ),
+  
   
   
   
@@ -428,6 +447,7 @@ Performance release. The rule pipeline does substantially less work per file, an
   
   
   
+  
   ```
 - A literal-`null` condition is left untouched. `Rule::requiredIf(null)` is valid Laravel (the condition normalizes to `false`), but the native fluent method is typed `Closure|bool|string`, so rewriting to `->requiredIf(null)` would `TypeError` at runtime. The wrapper is preserved instead.
   
@@ -453,6 +473,7 @@ A multi-argument facade conditional (not valid Laravel usage) is also left as-is
   
   // after
   'role' => FluentRule::field()->nullable()->requiredIf(fn () => $this->isAdmin()),
+  
   
   
   
@@ -534,6 +555,7 @@ FluentRule::field('Agree to TOS')->required()->rule('accepted')
 // After
 FluentRule::accepted()->required()
 FluentRule::accepted('Agree to TOS')->required()
+
 
 
 
