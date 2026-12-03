@@ -2,6 +2,26 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.18.0 - 2026-12-03
+
+<!-- verified-sha: d8597d5cec3faa849864394d930e454424300a77 -->
+### Added
+
+- `GroupWildcardRulesToEachRector` writes an actionable [skip-log](https://sandermuller.github.io/laravel-fluent-validation-rector/diagnostics) entry when a fold creates an `each()` with no upper bound: `folded 'items.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to 'items'`. The flat rules had no limit either, but the `noUnboundedArrayEach` rule of laravel-fluent-validation-phpstan only reports the `each()` form.
+
+### Fixed
+
+These fixes are all in `GroupWildcardRulesToEachRector`:
+
+- A nested wildcard rule such as `'meta.tags.*' => FluentRule::string()` was dropped, so the items were no longer validated. It now becomes `->each(FluentRule::string())` on `tags`.
+- A nested wildcard under a missing child (`'meta.rows.*.name'`) gave `FluentRule::field()->each(...)`, and one under a non-array child gave `FluentRule::string()->each(...)`. Both throw at runtime. A missing child now gets `FluentRule::array()`. For a child whose rule has no `each()`, the group is skipped.
+- A wildcard rule with a typed factory, such as `'items.*' => FluentRule::string()->required()`, was absorbed as if it only repeated presence modifiers, which dropped the type check. Only a bare `array()` or a `field()` is absorbed now.
+- A fold onto a parent that already sets nested rules replaced those rules. This covers `each()`, `addEachRule()`, `mergeEachRules()`, `children()`, `addChildRule()`, `mergeChildRules()` and a `when()` or `unless()` callback. The fold now skips that group.
+- `FluentRule::list()` parents now fold to `each()` and `children()` like `array()`.
+- When a nested child made the group skip, the file could still get an unused `FluentRule` import and a log entry for the fold that did not happen.
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.17.0...1.18.0
+
 ## 1.17.0 - 2026-12-03
 
 <!-- verified-sha: 2266a39e7e5d69b529435ae46a4b90e978d41d71 -->
@@ -284,6 +304,7 @@ shadows) the renamed base `schema()`.
   
   
   
+  
   ```
   The line breaks are stamped only on the calls a rule creates, so calls
   already present inline in your source stay inline. Consumers no longer need a
@@ -337,6 +358,7 @@ shadows) the renamed base `schema()`.
   'items' => FluentRule::array()->nullable()->each(
       FluentRule::string()->nullable()->max(255)
   ),
+  
   
   
   
@@ -448,6 +470,7 @@ Performance release. The rule pipeline does substantially less work per file, an
   
   
   
+  
   ```
 - A literal-`null` condition is left untouched. `Rule::requiredIf(null)` is valid Laravel (the condition normalizes to `false`), but the native fluent method is typed `Closure|bool|string`, so rewriting to `->requiredIf(null)` would `TypeError` at runtime. The wrapper is preserved instead.
   
@@ -473,6 +496,7 @@ A multi-argument facade conditional (not valid Laravel usage) is also left as-is
   
   // after
   'role' => FluentRule::field()->nullable()->requiredIf(fn () => $this->isAdmin()),
+  
   
   
   
@@ -555,6 +579,7 @@ FluentRule::field('Agree to TOS')->required()->rule('accepted')
 // After
 FluentRule::accepted()->required()
 FluentRule::accepted('Agree to TOS')->required()
+
 
 
 
