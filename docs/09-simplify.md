@@ -40,7 +40,7 @@ Rewrites escape-hatch `->rule(...)` calls into native typed methods. Runs after 
 | Rule family | Receivers | Notes |
 |---|---|---|
 | `in` / `notIn` | `String`/`Numeric`/`Email`/`Field`/`Date` | `HasEmbeddedRules` consumers |
-| `min` / `max` / `between` | per-class allowlist | `EmailRule` has only `max` |
+| `min` / `max` / `between` | per-class allowlist | `EmailRule` has only `max`. An argument the typed method can't take exactly (`1e3`, `1.50`, a decimal on an `int` parameter) stays escape |
 | `regex` | `StringRule` only | |
 | `size` → `exactly` | `String`/`Numeric`/`Array`/`File` | renamed per `TypedBuilderHint` |
 | `enum` | `HasEmbeddedRules` consumers | typed-rule allowlist |
