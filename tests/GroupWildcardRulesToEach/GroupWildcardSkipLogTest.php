@@ -233,7 +233,7 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
 
         yield 'wrong parent factory type for each()' => [
             $base . 'skip_wrong_parent_type.php.inc',
-            "parent factory string() doesn't support each() — only array() does",
+            "parent factory string() doesn't support each() — only array() and list() do",
         ];
 
         yield 'complex concat key (variable prefix — non-static part)' => [
@@ -268,12 +268,12 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
 
         yield 'fold onto a parent that already calls each()' => [
             $base . 'skip_fold_onto_existing_each.php.inc',
-            "'items' already calls each() — folding its wildcard keys would replace those rules",
+            "'items' already calls each(), which can set nested rules — folding its wildcard keys could replace them",
         ];
 
         yield 'nested fold onto a child that already calls each()' => [
             $base . 'skip_fold_onto_existing_each.php.inc',
-            "'meta.tags' already calls each() — folding its wildcard keys would replace those rules",
+            "'meta.tags' already calls each(), which can set nested rules — folding its wildcard keys could replace them",
         ];
 
         yield 'wildcard parent with a typed factory' => [
@@ -288,7 +288,17 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
 
         yield 'fold onto a parent with addEachRule()' => [
             $base . 'skip_fold_onto_added_each_rule.php.inc',
-            "'items' already calls addEachRule() — folding its wildcard keys would replace those rules",
+            "'items' already calls addEachRule(), which can set nested rules — folding its wildcard keys could replace them",
+        ];
+
+        yield 'fold onto a parent whose children() overlaps each()' => [
+            $base . 'skip_fold_onto_existing_children_or_when.php.inc',
+            "'items' already calls children(), which can set nested rules",
+        ];
+
+        yield 'fold onto a parent with a when() callback' => [
+            $base . 'skip_fold_onto_existing_children_or_when.php.inc',
+            "'tags' already calls when(), which can set nested rules",
         ];
 
         yield 'nested wildcard parent with type-specific rules' => [

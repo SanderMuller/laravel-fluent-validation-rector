@@ -1135,7 +1135,7 @@ CODE_SAMPLE
         $insertions = [];
 
         foreach ($groups as $group) {
-            $result = $this->processGroup($group, $entries, $concatEntries);
+            $result = $this->foldGroup($group, $entries, $concatEntries);
 
             if ($result === null) {
                 continue;
@@ -1211,7 +1211,6 @@ CODE_SAMPLE
     private function processGroup(array $group, array $entries, array $concatEntries): ?array
     {
         $parentKey = $group['parent'];
-        $this->pendingUnboundedEachLogs = [];
 
         if (! $this->allGroupEntriesAreFluentRule($group, $entries, $parentKey)) {
             $this->logGroupSkip(sprintf(
@@ -1257,15 +1256,15 @@ CODE_SAMPLE
             // each(). Split per-case for accuracy. (0.20.0 consumer dogfood
             // 2026-04-27.)
             $reason = $needsEach
-                ? sprintf("parent factory %s() doesn't support each() — only array() does (parent: '%s')", $factory, $parentKey)
-                : sprintf("parent factory %s() doesn't support children() — only array() and field() do (parent: '%s')", $factory, $parentKey);
+                ? sprintf("parent factory %s() doesn't support each() — only array() and list() do (parent: '%s')", $factory, $parentKey)
+                : sprintf("parent factory %s() doesn't support children() — only array(), list() and field() do (parent: '%s')", $factory, $parentKey);
 
             $this->logGroupSkip($reason);
 
             return null;
         }
 
-        if (! $this->parentFoldKeepsExistingChain($parentValue, $parentKey, $collected)) {
+        if (! $this->foldKeepsExistingChain($parentValue, $parentKey)) {
             return null;
         }
 
@@ -1284,8 +1283,6 @@ CODE_SAMPLE
             $parentKeyExpr = $this->buildParentKeyExpr($parentKey, $concatEntries);
             $insertion = ['position' => $insertAt, 'item' => new ArrayItem($parentValue, $parentKeyExpr)];
         }
-
-        $this->flushUnboundedEachLogs();
 
         return [
             'parentIndex' => $parentIndex,

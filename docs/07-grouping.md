@@ -27,7 +27,7 @@ Each emits its own [skip-log](15-diagnostics.md) entry under `=actionable`:
 - A wildcard group with non-FluentRule entries, such as `'items' => ['required', ...]` beside `'items.*' => FluentRule::...`.
 - A parent or nested child factory without `each()` / `children()`. Only `FluentRule::array()` and `FluentRule::list()` have `each()`; `FluentRule::field()` also has `children()`. A nested child such as `'meta.label' => FluentRule::string()` beside `'meta.label.*.code'` skips the whole group.
 - A wildcard parent (`items.*`, or a nested one such as `meta.links.*`) carrying type-specific rules that folding would silently drop. Only a bare `array()` or a `field()` with presence modifiers (`required()`, `nullable()` and the like) is absorbed; a typed factory such as `string()` counts as a type-specific rule.
-- A parent or nested child that already sets the rules the fold would add, through `each()`, `addEachRule()`, `mergeEachRules()`, `children()`, `addChildRule()` or `mergeChildRules()`. A later `each()` or `children()` replaces those rules.
+- A parent or nested child that already sets nested rules, through `each()`, `addEachRule()`, `mergeEachRules()`, `children()`, `addChildRule()` or `mergeChildRules()`, or that has a `when()` / `unless()` callback that could. A later `each()` or `children()` replaces those rules, and the two overlap on `*` keys.
 - A double wildcard (`**`), or a non-first `*` in a key suffix.
 - A concat-keyed wildcard (`$prefix . '.*.foo'`) whose prefix is not a static class constant.
 - Branched-return bodies (several top-level returns) bail uniformly, rather than rewrite across branches.

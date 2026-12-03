@@ -25,11 +25,8 @@ trait FoldsNestedWildcardChildren
 
     private const array CHILDREN_FACTORIES = ['array', 'list', 'field'];
 
-    /** Calls that set the rules a later `each()` replaces, lowercased. */
-    private const array EACH_SETTERS = ['each', 'addeachrule', 'mergeeachrules'];
-
-    /** Calls that set the rules a later `children()` replaces, lowercased. */
-    private const array CHILDREN_SETTERS = ['children', 'addchildrule', 'mergechildrules'];
+    /** Calls that set, or can set, the rules a later `each()` or `children()` replaces; lowercased. */
+    private const array NESTED_RULE_SETTERS = ['each', 'addeachrule', 'mergeeachrules', 'children', 'addchildrule', 'mergechildrules', 'when', 'unless'];
 
     /**
      * Build a single nested child value that has sub-children (wildcard and/or fixed).
@@ -89,7 +86,7 @@ trait FoldsNestedWildcardChildren
         $factory = $this->chainRootFactoryName($childValue);
 
         if (in_array($factory, $needsEach ? self::EACH_FACTORIES : self::CHILDREN_FACTORIES, true)) {
-            return $this->foldKeepsExistingChain($childValue, $directKey, $needsEach, $partitioned['subFixed'] !== []) ? $childValue : null;
+            return $this->foldKeepsExistingChain($childValue, $directKey) ? $childValue : null;
         }
 
         $this->logGroupSkip(sprintf(
@@ -122,33 +119,48 @@ trait FoldsNestedWildcardChildren
     }
 
     /**
-     * @param  array{eachItems: list<ArrayItem>, childrenItems: list<ArrayItem>, eachScalar: ?Expr}  $collected
+     * Fold one wildcard group, or leave the rules array and the import and
+     * log state as they were when the group, or a nested child of it, bails.
+     *
+     * @param  array{parent: string, wildcardKeys: array<string, string>, fixedKeys: array<string, string>, wildcardParentKey: ?string}  $group
+     * @param  array<string, array{index: int, value: Expr}>  $entries
+     * @param  array<string, array{prefix: Expr, suffixKey: string}>  $concatEntries
+     * @return array{parentIndex: ?int, parentValue: Expr, insertion: ?array{position: int, item: ArrayItem}, consumed: list<int>}|null
      */
-    private function parentFoldKeepsExistingChain(?Expr $parentValue, string $parentKey, array $collected): bool
+    private function foldGroup(array $group, array $entries, array $concatEntries): ?array
     {
-        return ! $parentValue instanceof Expr || $this->foldKeepsExistingChain(
-            $parentValue,
-            $parentKey,
-            $collected['eachItems'] !== [] || $collected['eachScalar'] instanceof Expr,
-            $collected['childrenItems'] !== [],
-        );
+        $needsFluentRuleImport = $this->needsFluentRuleImport;
+        $this->pendingUnboundedEachLogs = [];
+
+        $result = $this->processGroup($group, $entries, $concatEntries);
+
+        if ($result === null) {
+            $this->needsFluentRuleImport = $needsFluentRuleImport;
+            $this->pendingUnboundedEachLogs = [];
+
+            return null;
+        }
+
+        $this->flushUnboundedEachLogs();
+
+        return $result;
     }
 
     /**
-     * `each()` and `children()` replace the rules of an earlier call, so a
-     * chain that already has the one the fold adds would lose those rules.
+     * `each()` and `children()` replace the rules an earlier call set, and
+     * the two overlap on `*` keys, so the fold skips a chain that already sets
+     * either. A `when()` or `unless()` callback can set them too.
      */
-    private function foldKeepsExistingChain(Expr $chain, string $key, bool $addsEach, bool $addsChildren): bool
+    private function foldKeepsExistingChain(?Expr $chain, string $key): bool
     {
         $current = $chain;
 
         while ($current instanceof MethodCall && $this->fluentFactoryName($current) === null) {
             $method = $current->name instanceof Identifier ? $current->name->toString() : '';
-            $lowerMethod = strtolower($method);
 
-            if (($addsEach && in_array($lowerMethod, self::EACH_SETTERS, true)) || ($addsChildren && in_array($lowerMethod, self::CHILDREN_SETTERS, true))) {
+            if (in_array(strtolower($method), self::NESTED_RULE_SETTERS, true)) {
                 $this->logGroupSkip(sprintf(
-                    "'%s' already calls %s() — folding its wildcard keys would replace those rules",
+                    "'%s' already calls %s(), which can set nested rules — folding its wildcard keys could replace them",
                     $key,
                     $method,
                 ));
