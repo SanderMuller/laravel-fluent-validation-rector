@@ -5,6 +5,7 @@ namespace SanderMuller\FluentValidationRector\Rector;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
@@ -534,10 +535,25 @@ CODE_SAMPLE
         $expr = $this->rebuildFactoryRoot($chain['factory'], $root);
 
         foreach ($chain['methods'] as $method) {
+            foreach ($method['args'] as $arg) {
+                $this->keepMultilineArrayLayout($arg->value);
+            }
+
             $expr = $this->withFluentNewline(new MethodCall($expr, new Identifier($method['name']), $method['args']));
         }
 
         return $expr;
+    }
+
+    /**
+     * The rebuilt chain is reprinted, which collapses a multi-line argument
+     * array (`->each([...])`) onto one line; flag it to print one item per line.
+     */
+    private function keepMultilineArrayLayout(Expr $value): void
+    {
+        if ($value instanceof Array_ && $value->getStartLine() !== $value->getEndLine()) {
+            $value->setAttribute(AttributeKey::NEWLINED_ARRAY_PRINT, true);
+        }
     }
 
     /**
