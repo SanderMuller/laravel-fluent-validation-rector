@@ -17,6 +17,8 @@ Folds flat wildcard and dotted keys into nested `each()` / `children()` calls, i
 
 On Livewire this is safe: the `HasFluentValidation` trait's `getRules()` flattens the nested form back to wildcard keys at runtime.
 
+**The fold keeps the array's limits as they are.** When the parent has no upper bound, the flat rules had none either, but the [`noUnboundedArrayEach`](https://github.com/SanderMuller/laravel-fluent-validation-phpstan#nounboundedarrayeachrule) rule of laravel-fluent-validation-phpstan only reports the `each()` form, so it starts failing after the fold. The rector does not choose a limit. Each such fold writes an entry to the [skip log](15-diagnostics.md) under `=actionable` that names the key. Add `->max(N)`, `->between(min, N)` or `->exactly(N)` to the parent.
+
 <details>
 <summary>Bail conditions</summary>
 

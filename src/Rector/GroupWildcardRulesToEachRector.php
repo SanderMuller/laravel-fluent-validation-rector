@@ -29,6 +29,7 @@ use Rector\Rector\AbstractRector;
 use SanderMuller\FluentValidation\FluentRule;
 use SanderMuller\FluentValidationRector\Internal\RunSummary;
 use SanderMuller\FluentValidationRector\Rector\Concerns\DescendsIntoRuleSetFromWrapper;
+use SanderMuller\FluentValidationRector\Rector\Concerns\DetectsArrayUpperBound;
 use SanderMuller\FluentValidationRector\Rector\Concerns\DetectsInheritedTraits;
 use SanderMuller\FluentValidationRector\Rector\Concerns\DetectsRulesShapedMethods;
 use SanderMuller\FluentValidationRector\Rector\Concerns\GuardsFoldKeyCollisions;
@@ -62,6 +63,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 final class GroupWildcardRulesToEachRector extends AbstractRector implements DocumentedRuleInterface
 {
     use DescendsIntoRuleSetFromWrapper;
+    use DetectsArrayUpperBound;
     use DetectsInheritedTraits;
     use DetectsRulesShapedMethods;
     use GuardsFoldKeyCollisions;
@@ -897,6 +899,8 @@ CODE_SAMPLE
             $eachItems = $this->buildNestedItems($partitioned['subWildcard'], $entries, $directKey . '.*', $consumed, $depth + 1);
 
             if ($eachItems !== []) {
+                $this->logUnboundedEach($childValue, $directKey);
+
                 $childValue = $this->withFluentNewline(new MethodCall($childValue, new Identifier('each'), [
                     new Arg($this->multilineArray($eachItems)),
                 ]));
@@ -1313,7 +1317,7 @@ CODE_SAMPLE
         // so the each()/children() hop appends onto an array-typed receiver.
         $parentValue = $this->normalizeArrayRuleParent($parentValue);
 
-        $parentValue = $this->appendChainToParent($parentValue, $eachItems, $childrenItems, $eachScalar);
+        $parentValue = $this->appendChainToParent($parentValue, $eachItems, $childrenItems, $eachScalar, $parentKey);
 
         $insertion = null;
 
@@ -1420,15 +1424,17 @@ CODE_SAMPLE
      * @param  list<ArrayItem>  $eachItems
      * @param  list<ArrayItem>  $childrenItems
      */
-    private function appendChainToParent(Expr $parentValue, array $eachItems, array $childrenItems, ?Expr $eachScalar): Expr
+    private function appendChainToParent(Expr $parentValue, array $eachItems, array $childrenItems, ?Expr $eachScalar, string $parentKey): Expr
     {
         if ($eachItems !== []) {
+            $this->logUnboundedEach($parentValue, $parentKey);
             $parentValue = $this->withFluentNewline(new MethodCall(
                 $parentValue,
                 new Identifier('each'),
                 [new Arg($this->multilineArray($eachItems))],
             ));
         } elseif ($eachScalar instanceof Expr) {
+            $this->logUnboundedEach($parentValue, $parentKey);
             $parentValue = $this->withFluentNewline(new MethodCall(
                 $parentValue,
                 new Identifier('each'),

@@ -114,6 +114,75 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
         );
     }
 
+    #[DataProvider('unboundedEachFixtures')]
+    public function testUnboundedEachFoldIsLogged(string $fixturePath, string $expectedEntry): void
+    {
+        $this->assertSame([$expectedEntry], $this->unboundedEachEntriesFor($fixturePath));
+    }
+
+    public function testBoundedEachFoldIsNotLogged(): void
+    {
+        $this->assertSame([], $this->unboundedEachEntriesFor(__DIR__ . '/Fixture/bounded_each_parents.php.inc'));
+    }
+
+    /**
+     * @return Iterator<string, array{0: string, 1: string}>
+     */
+    public static function unboundedEachFixtures(): Iterator
+    {
+        $base = __DIR__ . '/Fixture/';
+
+        yield 'each() with child keys' => [
+            $base . 'simple_each.php.inc',
+            "folded 'items.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to 'items'",
+        ];
+
+        yield 'each() with one rule for every item, on a synthesized parent' => [
+            $base . 'flat_wildcard_synthesized_parent.php.inc',
+            "folded 'tags.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to 'tags'",
+        ];
+
+        yield 'FluentSchema parent' => [
+            $base . 'schema_wildcard_folds_to_each.php.inc',
+            "folded 'items.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to 'items'",
+        ];
+
+        yield 'nested array child, next to a bounded one' => [
+            $base . 'nested_array_child_each.php.inc',
+            "folded 'content.blocks.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to 'content.blocks'",
+        ];
+    }
+
+    /**
+     * @return list<string> the log lines about an unbounded each() fold
+     */
+    private function unboundedEachEntriesFor(string $fixturePath): array
+    {
+        $tempFixture = $this->copyFixtureToUniquePath($fixturePath);
+
+        try {
+            $this->doTestFile($tempFixture);
+        } finally {
+            @unlink($tempFixture);
+        }
+
+        $logPath = Diagnostics::skipLogPath();
+        $lines = is_file($logPath) ? file($logPath, FILE_IGNORE_NEW_LINES) : [];
+
+        $entries = [];
+
+        foreach ($lines ?: [] as $line) {
+            if (str_contains($line, 'into each() on an array with no upper bound')) {
+                $entries[] = $line;
+            }
+        }
+
+        return array_map(
+            static fn (string $line): string => substr($line, (int) strpos($line, 'folded ')),
+            $entries,
+        );
+    }
+
     private function copyFixtureToUniquePath(string $sourcePath): string
     {
         // Use sys_get_temp_dir() rather than dirname($sourcePath) so a
