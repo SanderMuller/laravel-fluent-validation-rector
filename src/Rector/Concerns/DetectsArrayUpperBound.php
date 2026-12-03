@@ -121,7 +121,7 @@ trait DetectsArrayUpperBound
 
     private function ruleArgMayBound(MethodCall $ruleCall): bool
     {
-        $arg = $ruleCall->args[0] ?? null;
+        $arg = $this->argumentFor($ruleCall, 'rule');
 
         if (! $arg instanceof Arg) {
             return true;
@@ -146,14 +146,26 @@ trait DetectsArrayUpperBound
 
     private function factoryHasKeysArg(CallLike $factory): bool
     {
-        foreach ($factory->getArgs() as $position => $arg) {
-            $isKeys = $arg->name instanceof Identifier ? $arg->name->toString() === 'keys' : $position === 0;
+        $keys = $this->argumentFor($factory, 'keys')?->value;
 
-            if ($isKeys) {
-                return ! $arg->value instanceof ConstFetch || ! $this->isName($arg->value, 'null');
+        if (! $keys instanceof Expr || ($keys instanceof Array_ && $keys->items === [])) {
+            return false;
+        }
+
+        return ! $keys instanceof ConstFetch || ! $this->isName($keys, 'null');
+    }
+
+    /**
+     * The argument passed for the first parameter, by name or by position.
+     */
+    private function argumentFor(CallLike $call, string $firstParameter): ?Arg
+    {
+        foreach ($call->getArgs() as $position => $arg) {
+            if ($arg->name instanceof Identifier ? $arg->name->toString() === $firstParameter : $position === 0) {
+                return $arg;
             }
         }
 
-        return false;
+        return null;
     }
 }

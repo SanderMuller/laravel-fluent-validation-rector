@@ -1265,6 +1265,10 @@ CODE_SAMPLE
             return null;
         }
 
+        if (! $this->parentFoldKeepsExistingChain($parentValue, $parentKey, $collected)) {
+            return null;
+        }
+
         $parentValue ??= $this->buildFluentRuleFactoryCall('array', $this->schemaReceiverForGroup($group, $entries));
 
         // Normalize a `field()->…->rule(Rule::array())` parent to `array()->…`

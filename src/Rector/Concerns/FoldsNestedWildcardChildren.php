@@ -2,7 +2,10 @@
 
 namespace SanderMuller\FluentValidationRector\Rector\Concerns;
 
+use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Identifier;
 use Rector\Rector\AbstractRector;
 
 /**
@@ -74,7 +77,7 @@ trait FoldsNestedWildcardChildren
         $factory = $this->chainRootFactoryName($childValue);
 
         if ($needsEach ? $factory === 'array' : in_array($factory, ['array', 'field'], true)) {
-            return $childValue;
+            return $this->foldKeepsExistingChain($childValue, $directKey, $needsEach, $partitioned['subFixed'] !== []) ? $childValue : null;
         }
 
         $this->logGroupSkip(sprintf(
@@ -104,5 +107,45 @@ trait FoldsNestedWildcardChildren
         ));
 
         return false;
+    }
+
+    /**
+     * @param  array{eachItems: list<ArrayItem>, childrenItems: list<ArrayItem>, eachScalar: ?Expr}  $collected
+     */
+    private function parentFoldKeepsExistingChain(?Expr $parentValue, string $parentKey, array $collected): bool
+    {
+        return ! $parentValue instanceof Expr || $this->foldKeepsExistingChain(
+            $parentValue,
+            $parentKey,
+            $collected['eachItems'] !== [] || $collected['eachScalar'] instanceof Expr,
+            $collected['childrenItems'] !== [],
+        );
+    }
+
+    /**
+     * `each()` and `children()` replace the rules of an earlier call, so a
+     * chain that already has the one the fold adds would lose those rules.
+     */
+    private function foldKeepsExistingChain(Expr $chain, string $key, bool $addsEach, bool $addsChildren): bool
+    {
+        $current = $chain;
+
+        while ($current instanceof MethodCall && $this->fluentFactoryName($current) === null) {
+            $method = $current->name instanceof Identifier ? strtolower($current->name->toString()) : null;
+
+            if (($method === 'each' && $addsEach) || ($method === 'children' && $addsChildren)) {
+                $this->logGroupSkip(sprintf(
+                    "'%s' already calls %s() — folding its wildcard keys would replace those rules",
+                    $key,
+                    $method,
+                ));
+
+                return false;
+            }
+
+            $current = $current->var;
+        }
+
+        return true;
     }
 }

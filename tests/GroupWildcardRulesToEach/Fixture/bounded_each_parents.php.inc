@@ -22,6 +22,8 @@ class StoreBoundedListsRequest extends FormRequest
             'notes.*' => FluentRule::string(),
             'meta' => FluentRule::array(['title', 'body']),
             'meta.*' => FluentRule::string(),
+            'links' => FluentRule::array()->rule(message: 'Too many links.', rule: 'max:3'),
+            'links.*' => FluentRule::string(),
         ];
     }
 }
@@ -51,6 +53,8 @@ class StoreBoundedListsRequest extends FormRequest
             'notes' => FluentRule::array()->rule(['max', 4])
                 ->each(FluentRule::string()),
             'meta' => FluentRule::array(['title', 'body'])
+                ->each(FluentRule::string()),
+            'links' => FluentRule::array()->rule(message: 'Too many links.', rule: 'max:3')
                 ->each(FluentRule::string()),
         ];
     }

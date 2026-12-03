@@ -152,6 +152,11 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
             "folded 'items.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to 'items'",
         ];
 
+        yield 'empty keys argument' => [
+            $base . 'empty_keys_array_parent_each.php.inc',
+            "folded 'items.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to 'items'",
+        ];
+
         yield 'nested array child, next to a bounded one' => [
             $base . 'nested_array_child_each.php.inc',
             "folded 'content.blocks.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to 'content.blocks'",
@@ -259,6 +264,16 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
         yield 'nested each() on a child that is not an array' => [
             $base . 'nested_bail_keeps_later_group_log_clean.php.inc',
             "child 'meta.label' is string(), which has no each() — cannot fold its nested keys",
+        ];
+
+        yield 'fold onto a parent that already calls each()' => [
+            $base . 'skip_fold_onto_existing_each.php.inc',
+            "'items' already calls each() — folding its wildcard keys would replace those rules",
+        ];
+
+        yield 'nested fold onto a child that already calls each()' => [
+            $base . 'skip_fold_onto_existing_each.php.inc',
+            "'meta.tags' already calls each() — folding its wildcard keys would replace those rules",
         ];
 
         yield 'nested wildcard parent with type-specific rules' => [
