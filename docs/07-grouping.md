@@ -25,8 +25,8 @@ On Livewire this is safe: the `HasFluentValidation` trait's `getRules()` flatten
 Each emits its own [skip-log](15-diagnostics.md) entry under `=actionable`:
 
 - A wildcard group with non-FluentRule entries, such as `'items' => ['required', ...]` beside `'items.*' => FluentRule::...`.
-- A parent factory without `each()` / `children()`. Only `FluentRule::array()` and `FluentRule::field()` have them.
-- A wildcard parent (`items.*`) carrying type-specific rules that folding would silently drop.
+- A parent or nested child factory without `each()` / `children()`. Only `FluentRule::array()` has `each()`; `FluentRule::field()` also has `children()`. A nested child such as `'meta.label' => FluentRule::string()` beside `'meta.label.*.code'` skips the whole group.
+- A wildcard parent (`items.*`, or a nested one such as `meta.links.*`) carrying type-specific rules that folding would silently drop.
 - A double wildcard (`**`), or a non-first `*` in a key suffix.
 - A concat-keyed wildcard (`$prefix . '.*.foo'`) whose prefix is not a static class constant.
 - Branched-return bodies (several top-level returns) bail uniformly, rather than rewrite across branches.
@@ -39,6 +39,7 @@ Each emits its own [skip-log](15-diagnostics.md) entry under `=actionable`:
 <summary>Edge cases it handles</summary>
 
 - A dot-notation key with no explicit parent gets a synthesized bare `FluentRule::array()` parent, so nested `required` children still fire.
+- A nested child gets the same treatment: `'meta.tags.*' => FluentRule::string()` as the only nested key becomes `'tags' => …->each(FluentRule::string())`, and a missing nested child with wildcard keys under it (`'meta.rows.*.name'`) gets a synthesized `FluentRule::array()`.
 - A `FluentRule::field()->…->rule(Rule::array())` parent is promoted to `array()` before folding, because the array factory seeds the same implicit rule, but only `array()` exposes `each()`. Gated to provably equivalent chains: no label arg on the `field()` root, the only rule hop is the bare array rule, and every other hop exists on both `FieldRule` and `ArrayRule`. Labeled parents, `FieldRule`-only methods, conditionable closures, object-valued `->rule(...)` hops, a `message()` bound to the array rule, keyed `Rule::array([...])` and macro-based size constraints keep the escape hatch.
 - Wildcard-prefix concat keys (`'*.' . CONST_NAME => …`) fold when every sibling resolves its suffix from a self/static class constant. A mixed group keeps its literal-keyed entries and bails-with-log on the const branch. Partial conversion, no rule loss.
 - `rules()` returning `RuleSet::from([...])` folds by descending into the array argument; the wrapper stays intact.

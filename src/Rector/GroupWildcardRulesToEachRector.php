@@ -32,6 +32,7 @@ use SanderMuller\FluentValidationRector\Rector\Concerns\DescendsIntoRuleSetFromW
 use SanderMuller\FluentValidationRector\Rector\Concerns\DetectsArrayUpperBound;
 use SanderMuller\FluentValidationRector\Rector\Concerns\DetectsInheritedTraits;
 use SanderMuller\FluentValidationRector\Rector\Concerns\DetectsRulesShapedMethods;
+use SanderMuller\FluentValidationRector\Rector\Concerns\FoldsNestedWildcardChildren;
 use SanderMuller\FluentValidationRector\Rector\Concerns\GuardsFoldKeyCollisions;
 use SanderMuller\FluentValidationRector\Rector\Concerns\IdentifiesLivewireClasses;
 use SanderMuller\FluentValidationRector\Rector\Concerns\LogsSkipReasons;
@@ -66,6 +67,7 @@ final class GroupWildcardRulesToEachRector extends AbstractRector implements Doc
     use DetectsArrayUpperBound;
     use DetectsInheritedTraits;
     use DetectsRulesShapedMethods;
+    use FoldsNestedWildcardChildren;
     use GuardsFoldKeyCollisions;
     use IdentifiesLivewireClasses;
     use LogsSkipReasons;
@@ -834,9 +836,9 @@ CODE_SAMPLE
      * @param  array<string, array{index: int, value: Expr}>  $entries
      * @param  string  $prefix  e.g. "items.*" for wildcard children
      * @param  list<int>  $consumed  indices to remove (mutated by reference)
-     * @return list<ArrayItem>
+     * @return list<ArrayItem>|null  null when a nested child cannot be folded
      */
-    private function buildNestedItems(array $keyToSegment, array $entries, string $prefix, array &$consumed, int $depth = 0): array
+    private function buildNestedItems(array $keyToSegment, array $entries, string $prefix, array &$consumed, int $depth = 0): ?array
     {
         if ($depth > self::MAX_NESTING_DEPTH) {
             return []; // Safety: don't recurse too deep
@@ -859,65 +861,16 @@ CODE_SAMPLE
                 continue;
             }
 
-            $items[] = new ArrayItem(
-                $this->buildNestedChildValue($keys, $entries, $prefix . '.' . $segment, $consumed, $depth),
-                new String_($segment),
-            );
+            $childValue = $this->buildNestedChildValue($keys, $entries, $prefix . '.' . $segment, $consumed, $depth);
+
+            if (! $childValue instanceof Expr) {
+                return null;
+            }
+
+            $items[] = new ArrayItem($childValue, new String_($segment));
         }
 
         return $items;
-    }
-
-    /**
-     * Build a single nested child value that has sub-children (wildcard and/or fixed).
-     *
-     * @param  list<string>  $keys
-     * @param  array<string, array{index: int, value: Expr}>  $entries
-     * @param  list<int>  $consumed
-     */
-    private function buildNestedChildValue(array $keys, array $entries, string $directKey, array &$consumed, int $depth): Expr
-    {
-        $childValue = null;
-
-        if (isset($entries[$directKey])) {
-            $childValue = $entries[$directKey]['value'];
-            $consumed[] = $entries[$directKey]['index'];
-        }
-
-        $partitioned = $this->partitionSubChildren($keys, $directKey);
-
-        $childValue ??= $this->buildFluentRuleFactoryCall(
-            'field',
-            $this->schemaReceiverForKeys($this->partitionChildKeys($partitioned), $entries),
-        );
-
-        if ($partitioned['subWildcardParent'] !== null && isset($entries[$partitioned['subWildcardParent']])) {
-            $consumed[] = $entries[$partitioned['subWildcardParent']]['index'];
-        }
-
-        if ($partitioned['subWildcard'] !== []) {
-            $eachItems = $this->buildNestedItems($partitioned['subWildcard'], $entries, $directKey . '.*', $consumed, $depth + 1);
-
-            if ($eachItems !== []) {
-                $this->logUnboundedEach($childValue, $directKey);
-
-                $childValue = $this->withFluentNewline(new MethodCall($childValue, new Identifier('each'), [
-                    new Arg($this->multilineArray($eachItems)),
-                ]));
-            }
-        }
-
-        if ($partitioned['subFixed'] !== []) {
-            $childrenItems = $this->buildNestedItems($partitioned['subFixed'], $entries, $directKey, $consumed, $depth + 1);
-
-            if ($childrenItems !== []) {
-                $childValue = $this->withFluentNewline(new MethodCall($childValue, new Identifier('children'), [
-                    new Arg($this->multilineArray($childrenItems)),
-                ]));
-            }
-        }
-
-        return $childValue;
     }
 
     /**
@@ -1258,6 +1211,7 @@ CODE_SAMPLE
     private function processGroup(array $group, array $entries, array $concatEntries): ?array
     {
         $parentKey = $group['parent'];
+        $this->pendingUnboundedEachLogs = [];
 
         if (! $this->allGroupEntriesAreFluentRule($group, $entries, $parentKey)) {
             $this->logGroupSkip(sprintf(
@@ -1327,6 +1281,8 @@ CODE_SAMPLE
             $insertion = ['position' => $insertAt, 'item' => new ArrayItem($parentValue, $parentKeyExpr)];
         }
 
+        $this->flushUnboundedEachLogs();
+
         return [
             'parentIndex' => $parentIndex,
             'parentValue' => $parentValue,
@@ -1347,13 +1303,12 @@ CODE_SAMPLE
      */
     private function collectGroupChainItems(array $group, array $entries, string $parentKey, array &$groupConsumed): ?array
     {
-        $eachItems = $group['wildcardKeys'] !== []
-            ? $this->buildNestedItems($group['wildcardKeys'], $entries, $parentKey . '.*', $groupConsumed)
-            : [];
+        $eachItems = $this->buildNestedItems($group['wildcardKeys'], $entries, $parentKey . '.*', $groupConsumed);
+        $childrenItems = $this->buildNestedItems($group['fixedKeys'], $entries, $parentKey, $groupConsumed);
 
-        $childrenItems = $group['fixedKeys'] !== []
-            ? $this->buildNestedItems($group['fixedKeys'], $entries, $parentKey, $groupConsumed)
-            : [];
+        if ($eachItems === null || $childrenItems === null) {
+            return null;
+        }
 
         // Gap 2: flat-wildcard shorthand. When only a single `items.*`
         // entry exists (no nested `items.*.field` siblings, no explicit

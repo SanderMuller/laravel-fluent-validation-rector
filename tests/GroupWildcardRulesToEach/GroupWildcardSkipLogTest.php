@@ -125,6 +125,11 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
         $this->assertSame([], $this->unboundedEachEntriesFor(__DIR__ . '/Fixture/bounded_each_parents.php.inc'));
     }
 
+    public function testGroupThatDoesNotFoldLogsNoUnboundedEach(): void
+    {
+        $this->assertSame([], $this->unboundedEachEntriesFor(__DIR__ . '/Fixture/nested_bail_keeps_later_group_log_clean.php.inc'));
+    }
+
     /**
      * @return Iterator<string, array{0: string, 1: string}>
      */
@@ -249,6 +254,16 @@ final class GroupWildcardSkipLogTest extends AbstractRectorTestCase
         yield 'wildcard-prefix concat case (c) const value collision — two consts evaluating to same string' => [
             $base . 'skip_wildcard_prefix_concat_const_collision.php.inc',
             'const value collision in wildcard fold',
+        ];
+
+        yield 'nested each() on a child that is not an array' => [
+            $base . 'nested_bail_keeps_later_group_log_clean.php.inc',
+            "child 'meta.label' is string(), which has no each() — cannot fold its nested keys",
+        ];
+
+        yield 'nested wildcard parent with type-specific rules' => [
+            $base . 'skip_nested_non_redundant_wildcard_parent.php.inc',
+            "wildcard parent 'meta.links.*' has type-specific rules that would be lost in grouping",
         ];
 
         yield '0.19.1 RuleSet::from() with non-literal argument' => [

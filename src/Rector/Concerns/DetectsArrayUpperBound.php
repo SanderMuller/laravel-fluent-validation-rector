@@ -30,21 +30,57 @@ use Rector\Rector\AbstractRector;
 trait DetectsArrayUpperBound
 {
     /**
+     * Folds that left an each() without a limit, written only once the whole
+     * group folds: a nested child can still make the group bail.
+     *
+     * @var list<array{string, Expr}>
+     */
+    private array $pendingUnboundedEachLogs = [];
+
+    /**
      * The flat wildcard rules had no upper bound either, but only the each()
      * form is reported by the PHPStan rule `noUnboundedArrayEach`, so name the
      * key and the fix in the log rather than leave it to the next analysis.
      */
     private function logUnboundedEach(Expr $receiver, string $key): void
     {
-        if (! $this->currentClass instanceof Class_ || $this->chainMayHaveUpperBound($receiver)) {
+        if (! $this->chainMayHaveUpperBound($receiver)) {
+            $this->pendingUnboundedEachLogs[] = [$key, $receiver];
+        }
+    }
+
+    private function flushUnboundedEachLogs(): void
+    {
+        $pending = $this->pendingUnboundedEachLogs;
+        $this->pendingUnboundedEachLogs = [];
+        $class = $this->currentClass;
+
+        if (! $class instanceof Class_) {
             return;
         }
 
-        $this->logSkip(
-            $this->currentClass,
-            sprintf("folded '%s.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to '%s'", $key, $key),
-            location: $receiver,
-        );
+        foreach ($pending as [$key, $receiver]) {
+            $this->logSkip(
+                $class,
+                sprintf("folded '%s.*' into each() on an array with no upper bound — add ->max(N), ->between(min, N) or ->exactly(N) to '%s'", $key, $key),
+                location: $receiver,
+            );
+        }
+    }
+
+    /**
+     * The factory a FluentRule or FluentSchema chain starts from, such as
+     * `array` for `FluentRule::array()->required()`.
+     */
+    private function chainRootFactoryName(Expr $chain): ?string
+    {
+        $current = $chain;
+
+        while ($current instanceof MethodCall && $this->fluentFactoryName($current) === null) {
+            $current = $current->var;
+        }
+
+        return $this->fluentFactoryName($current);
     }
 
     /**
