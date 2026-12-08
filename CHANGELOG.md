@@ -289,22 +289,6 @@ shadows) the renamed base `schema()`.
   'email' => FluentRule::email()
       ->required()
       ->max(255),
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   ```
   The line breaks are stamped only on the calls a rule creates, so calls
   already present inline in your source stay inline. Consumers no longer need a
@@ -358,24 +342,6 @@ shadows) the renamed base `schema()`.
   'items' => FluentRule::array()->nullable()->each(
       FluentRule::string()->nullable()->max(255)
   ),
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   ```
   The promotion is gated to chains where it is provably behavior-preserving: the `field()` root must have no label argument (`array()`'s first parameter is `$keys`, not `$label`), the only rule hop must be the bare array rule, and every other hop must be a presence/dependency modifier native to both `FieldRule` and `ArrayRule`. Labeled parents, `FieldRule`-only methods (`same()` / `different()` / `confirmed()`), conditionable closures, object-valued `->rule(...)` hops, a `message()` bound to the array rule, keyed `Rule::array([...])`, and macro-based size constraints (`min` / `max` / …) all keep the escape hatch and skip the fold.
   
@@ -449,28 +415,6 @@ Performance release. The rule pipeline does substantially less work per file, an
   
   // after
   'email' => FluentRule::email()->bail()->requiredIf($userEmailEnabled),
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   ```
 - A literal-`null` condition is left untouched. `Rule::requiredIf(null)` is valid Laravel (the condition normalizes to `false`), but the native fluent method is typed `Closure|bool|string`, so rewriting to `->requiredIf(null)` would `TypeError` at runtime. The wrapper is preserved instead.
   
@@ -496,29 +440,6 @@ A multi-argument facade conditional (not valid Laravel usage) is also left as-is
   
   // after
   'role' => FluentRule::field()->nullable()->requiredIf(fn () => $this->isAdmin()),
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   ```
   Matching is case-insensitive — `Rule::requiredif(...)` converts to the canonical `->requiredIf(...)` too.
   
@@ -579,30 +500,6 @@ FluentRule::field('Agree to TOS')->required()->rule('accepted')
 // After
 FluentRule::accepted()->required()
 FluentRule::accepted('Agree to TOS')->required()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ```
 The label-arg variant rebinds cleanly because both `field()` and
 `accepted()` / `declined()` are in `LABEL_FIRST_TARGETS`. A leading
