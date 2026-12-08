@@ -49,9 +49,9 @@ final class WildcardPrefixConcatRequest extends FormRequest
     {
         return ['*' => FluentRule::array()
             ->children([
-            self::TITLE => FluentRule::string()->required()->max(255),
-            self::SORT_ORDER => FluentRule::integer()->required()->min(0),
-        ])];
+                self::TITLE => FluentRule::string()->required()->max(255),
+                self::SORT_ORDER => FluentRule::integer()->required()->min(0),
+            ])];
     }
 }
 

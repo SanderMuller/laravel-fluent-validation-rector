@@ -97,9 +97,9 @@ class DynamicArgTupleFormRequest extends FormRequest
                 ->max($this->limit),
             'f' => FluentRule::array()
                 ->max(match ($this->mode()) {
-                'strict' => 5,
-                default => 10,
-            }),
+                    'strict' => 5,
+                    default => 10,
+                }),
             'g' => FluentRule::array()
                 ->max(Config::get('limit')),
             'h' => FluentRule::array()

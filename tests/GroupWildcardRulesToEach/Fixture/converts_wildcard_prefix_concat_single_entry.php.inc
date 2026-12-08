@@ -47,8 +47,8 @@ final class WildcardPrefixSingleEntryRequest extends FormRequest
         return [
             '*' => FluentRule::array()
                 ->children([
-                self::FIELD => FluentRule::string()->required(),
-            ]),
+                    self::FIELD => FluentRule::string()->required(),
+                ]),
         ];
     }
 }

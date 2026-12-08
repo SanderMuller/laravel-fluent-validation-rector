@@ -40,9 +40,9 @@ class NarrowDocblockWildcardFormRequest extends FormRequest
     {
         return ['items' => FluentRule::array()
             ->each([
-            'name' => FluentRule::string()->required(),
-            'email' => FluentRule::email()->required(),
-        ])];
+                'name' => FluentRule::string()->required(),
+                'email' => FluentRule::email()->required(),
+            ])];
     }
 }
 

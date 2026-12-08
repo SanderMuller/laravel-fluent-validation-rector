@@ -34,12 +34,12 @@ class SingleChildRequest extends FormRequest
         return [
             'wrapper' => FluentRule::array()->required()
                 ->each([
-                'value' => FluentRule::string()->required(),
-            ]),
+                    'value' => FluentRule::string()->required(),
+                ]),
             'config' => FluentRule::field()->nullable()
                 ->children([
-                'enabled' => FluentRule::boolean()->required(),
-            ]),
+                    'enabled' => FluentRule::boolean()->required(),
+                ]),
         ];
     }
 }

@@ -34,11 +34,11 @@ class StoreMetaItemsRequest extends FormRequest
         return [
             'meta' => FluentRule::array()
                 ->children([
-                'items' => FluentRule::array()->max(10)
-                    ->each([
-                    'sku' => FluentRule::string()->required(),
+                    'items' => FluentRule::array()->max(10)
+                        ->each([
+                            'sku' => FluentRule::string()->required(),
+                        ]),
                 ]),
-            ]),
         ];
     }
 }

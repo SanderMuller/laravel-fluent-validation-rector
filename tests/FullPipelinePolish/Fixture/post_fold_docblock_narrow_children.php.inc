@@ -65,9 +65,9 @@ final class PostFoldDocblockNarrowRequest extends FormRequest
     {
         return ['*' => FluentRule::array()
             ->children([
-            self::NAME => FluentRule::string()->required(),
-            self::COLOR => FluentRule::string()->nullable(),
-        ])];
+                self::NAME => FluentRule::string()->required(),
+                self::COLOR => FluentRule::string()->nullable(),
+            ])];
     }
 }
 

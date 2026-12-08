@@ -33,7 +33,7 @@ Tested on a production codebase: **448 files converted, 3,469 tests still passin
 composer require --dev sandermuller/laravel-fluent-validation-rector
 ```
 
-Requires PHP 8.3+, Rector 2.5+, and `sandermuller/laravel-fluent-validation` ^1.45.1. On an older fluent-validation, see the [pin table](https://sandermuller.github.io/laravel-fluent-validation-rector/installation).
+Requires PHP 8.3+, Rector 2.9.3+, and `sandermuller/laravel-fluent-validation` ^1.45.1. On an older fluent-validation, see the [pin table](https://sandermuller.github.io/laravel-fluent-validation-rector/installation).
 
 ## Getting started
 

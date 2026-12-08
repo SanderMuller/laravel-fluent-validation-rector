@@ -54,11 +54,11 @@ class StorePostRequest extends FormRequest
                 ->required(),
             'tags' => FluentRule::array()
                 ->each([
-                'name' => FluentRule::string()
-                    ->max(50),
-                'slug' => FluentRule::string()
-                    ->max(50),
-            ]),
+                    'name' => FluentRule::string()
+                        ->max(50),
+                    'slug' => FluentRule::string()
+                        ->max(50),
+                ]),
         ];
     }
 }

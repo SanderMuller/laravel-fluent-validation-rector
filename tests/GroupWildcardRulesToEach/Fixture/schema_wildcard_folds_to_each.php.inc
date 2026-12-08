@@ -34,9 +34,9 @@ class SchemaWildcardFoldsToEachRequest extends FormRequest
             'name' => $rules->string()->required(),
             'items' => $rules->array()
                 ->each([
-                'title' => $rules->string()->required(),
-                'qty' => $rules->numeric()->required(),
-            ]),
+                    'title' => $rules->string()->required(),
+                    'qty' => $rules->numeric()->required(),
+                ]),
         ];
     }
 }

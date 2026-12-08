@@ -34,9 +34,9 @@ class SchemaWildcardFoldsToChildrenRequest extends FormRequest
             'id' => $rules->integer()->required(),
             '*' => $rules->array()
                 ->children([
-                'label' => $rules->string()->required(),
-                'value' => $rules->string()->required(),
-            ]),
+                    'label' => $rules->string()->required(),
+                    'value' => $rules->string()->required(),
+                ]),
         ];
     }
 }

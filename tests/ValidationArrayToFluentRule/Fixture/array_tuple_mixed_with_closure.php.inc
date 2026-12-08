@@ -45,10 +45,10 @@ class TupleMixedWithClosureRequest extends FormRequest
                 ->min(5)
                 ->max(50)
                 ->rule(function (string $attribute, string $value, Closure $fail): void {
-                if (strlen($value) === 0) {
-                    $fail('empty');
-                }
-            }),
+                    if (strlen($value) === 0) {
+                        $fail('empty');
+                    }
+                }),
         ];
     }
 }

@@ -43,7 +43,7 @@ class FieldArrayRuleParentPromotesToEach extends FormRequest
             self::ITEMS => FluentRule::array()
                 ->nullable()
                 ->each(FluentRule::string()
-                ->nullable()->max(255)),
+                    ->nullable()->max(255)),
         ];
     }
 }

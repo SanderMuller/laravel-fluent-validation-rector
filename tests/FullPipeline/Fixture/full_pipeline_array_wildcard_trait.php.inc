@@ -35,7 +35,7 @@ class UpdatePostRequest extends FormRequest
             'tags' => FluentRule::array()
                 ->max(10)
                 ->each(FluentRule::string()
-                ->max(128)),
+                    ->max(128)),
         ];
     }
 }

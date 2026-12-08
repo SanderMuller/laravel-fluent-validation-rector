@@ -35,15 +35,15 @@ class StoreArticleBlocksRequest extends FormRequest
         return [
             'content' => FluentRule::array()->required()
                 ->children([
-                'blocks' => FluentRule::array()->required()
-                    ->each([
-                    'type' => FluentRule::string()->required(),
+                    'blocks' => FluentRule::array()->required()
+                        ->each([
+                            'type' => FluentRule::string()->required(),
+                        ]),
+                    'links' => FluentRule::array()->max(5)
+                        ->each([
+                            'url' => FluentRule::string()->url(),
+                        ]),
                 ]),
-                'links' => FluentRule::array()->max(5)
-                    ->each([
-                    'url' => FluentRule::string()->url(),
-                ]),
-            ]),
         ];
     }
 }

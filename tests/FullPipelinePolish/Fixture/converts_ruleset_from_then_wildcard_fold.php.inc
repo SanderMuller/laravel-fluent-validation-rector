@@ -82,13 +82,13 @@ class WildcardInsideRuleSetRequest extends FormRequest
     {
         return RuleSet::from(['*' => FluentRule::array()
             ->children([
-            'title' => FluentRule::string()
-                ->required()
-                ->max(255),
-            'color' => FluentRule::field()
-                ->nullable()
-                ->in(['red', 'green', 'blue']),
-        ])]);
+                'title' => FluentRule::string()
+                    ->required()
+                    ->max(255),
+                'color' => FluentRule::field()
+                    ->nullable()
+                    ->in(['red', 'green', 'blue']),
+            ])]);
     }
 }
 

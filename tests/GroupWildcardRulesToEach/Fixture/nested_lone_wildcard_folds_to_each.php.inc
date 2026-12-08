@@ -33,9 +33,9 @@ class StoreMetaTagsRequest extends FormRequest
         return [
             'meta' => FluentRule::array()
                 ->children([
-                'tags' => FluentRule::array()->nullable()->max(5)
-                    ->each(FluentRule::string()->max(30)),
-            ]),
+                    'tags' => FluentRule::array()->nullable()->max(5)
+                        ->each(FluentRule::string()->max(30)),
+                ]),
         ];
     }
 }

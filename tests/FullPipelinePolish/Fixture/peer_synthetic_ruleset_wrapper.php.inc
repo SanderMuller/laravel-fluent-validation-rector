@@ -101,17 +101,17 @@ final class PeerSyntheticRuleSetWrapperRequest extends FormRequest
     {
         return RuleSet::from(['*' => FluentRule::array()
             ->children([
-            SyntheticTagRich::NAME => FluentRule::string()
-                ->nullable()
-                ->max(255),
-            SyntheticTagRich::COLOR => FluentRule::string()
-                ->nullable(),
-            SyntheticTagRich::SORT_ORDER => FluentRule::integer()
-                ->nullable()
-                ->min(0),
-            SyntheticTagRich::INTERACTIONS => FluentRule::array()
-                ->required(),
-        ])]);
+                SyntheticTagRich::NAME => FluentRule::string()
+                    ->nullable()
+                    ->max(255),
+                SyntheticTagRich::COLOR => FluentRule::string()
+                    ->nullable(),
+                SyntheticTagRich::SORT_ORDER => FluentRule::integer()
+                    ->nullable()
+                    ->min(0),
+                SyntheticTagRich::INTERACTIONS => FluentRule::array()
+                    ->required(),
+            ])]);
     }
 }
 

@@ -33,9 +33,9 @@ class SimpleEachRequest extends FormRequest
         return [
             'items' => FluentRule::array()->required()
                 ->each([
-                'name' => FluentRule::string()->required()->max(255),
-                'email' => FluentRule::email()->required(),
-            ]),
+                    'name' => FluentRule::string()->required()->max(255),
+                    'email' => FluentRule::email()->required(),
+                ]),
         ];
     }
 }

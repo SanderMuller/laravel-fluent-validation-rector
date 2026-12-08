@@ -37,9 +37,9 @@ class ConcatKeyRequest extends FormRequest
         return [
             self::ITEMS => FluentRule::array()->required()
                 ->each([
-                'name' => FluentRule::string()->required(),
-                'email' => FluentRule::email()->required(),
-            ]),
+                    'name' => FluentRule::string()->required(),
+                    'email' => FluentRule::email()->required(),
+                ]),
         ];
     }
 }

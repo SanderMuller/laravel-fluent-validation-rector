@@ -67,9 +67,9 @@ final class WildcardPrefixCustomRuleRequest extends FormRequest
     {
         return ['*' => FluentRule::array()
             ->children([
-            self::COLOR => FluentRule::string()->required()->rule(new InlineCustomRule()),
-            self::PRIORITY => FluentRule::integer()->min(0),
-        ])];
+                self::COLOR => FluentRule::string()->required()->rule(new InlineCustomRule()),
+                self::PRIORITY => FluentRule::integer()->min(0),
+            ])];
     }
 }
 

@@ -40,7 +40,7 @@ class ChainedDatabaseRuleFormRequest extends FormRequest
             'username' => FluentRule::string()
                 ->required()
                 ->unique('users', null, fn($rule) => $rule->ignore($this->user()->id)
-                ->where('org_id', $this->org_id)),
+                    ->where('org_id', $this->org_id)),
         ];
     }
 }

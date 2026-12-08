@@ -33,9 +33,9 @@ class ConditionalWithNestingRequest extends FormRequest
         return [
             'interactions' => FluentRule::array()->required()
                 ->each([
-                'type' => FluentRule::string()->required(),
-                'end_time' => FluentRule::numeric()->requiredUnless('interactions.*.type', 'pause'),
-            ]),
+                    'type' => FluentRule::string()->required(),
+                    'end_time' => FluentRule::numeric()->requiredUnless('interactions.*.type', 'pause'),
+                ]),
         ];
     }
 }

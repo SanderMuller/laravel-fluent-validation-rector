@@ -54,10 +54,10 @@ final class WildcardPrefixSourceOrderRequest extends FormRequest
     {
         return ['*' => FluentRule::array()
             ->children([
-            self::Z_LAST => FluentRule::string()->required(),
-            self::A_FIRST => FluentRule::string()->required(),
-            self::M_MIDDLE => FluentRule::string()->required(),
-        ])];
+                self::Z_LAST => FluentRule::string()->required(),
+                self::A_FIRST => FluentRule::string()->required(),
+                self::M_MIDDLE => FluentRule::string()->required(),
+            ])];
     }
 }
 

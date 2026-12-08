@@ -59,9 +59,9 @@ final class WildcardPrefixMixedHostRequest extends FormRequest
     {
         return ['*' => FluentRule::array()
             ->children([
-            MixedConstHostA::TITLE => FluentRule::string()->required(),
-            MixedConstHostB::DESCRIPTION => FluentRule::string()->nullable(),
-        ])];
+                MixedConstHostA::TITLE => FluentRule::string()->required(),
+                MixedConstHostB::DESCRIPTION => FluentRule::string()->nullable(),
+            ])];
     }
 }
 

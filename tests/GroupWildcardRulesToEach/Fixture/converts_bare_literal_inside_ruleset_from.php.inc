@@ -45,9 +45,9 @@ final class BareLiteralInsideRuleSetFromRequest extends FormRequest
     {
         return RuleSet::from(['*' => FluentRule::array()
             ->children([
-            'foo' => FluentRule::string()->required(),
-            'bar' => FluentRule::integer()->min(0),
-        ])]);
+                'foo' => FluentRule::string()->required(),
+                'bar' => FluentRule::integer()->min(0),
+            ])]);
     }
 }
 

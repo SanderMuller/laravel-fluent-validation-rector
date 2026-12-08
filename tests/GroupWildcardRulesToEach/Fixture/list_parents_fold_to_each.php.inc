@@ -37,11 +37,11 @@ class StoreListsRequest extends FormRequest
                 ->each(FluentRule::string()),
             'meta' => FluentRule::array()
                 ->children([
-                'rows' => FluentRule::list()->max(5)
-                    ->each([
-                    'name' => FluentRule::string(),
+                    'rows' => FluentRule::list()->max(5)
+                        ->each([
+                            'name' => FluentRule::string(),
+                        ]),
                 ]),
-            ]),
         ];
     }
 }

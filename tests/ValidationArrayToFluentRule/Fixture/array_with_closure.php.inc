@@ -36,10 +36,10 @@ class ClosureRuleFormRequest extends FormRequest
             'name' => FluentRule::string()
                 ->required()
                 ->rule(function ($attribute, $value, $fail) {
-                if ($value === 'forbidden') {
-                    $fail('This name is forbidden.');
-                }
-            }),
+                    if ($value === 'forbidden') {
+                        $fail('This name is forbidden.');
+                    }
+                }),
             'code' => FluentRule::string()
                 ->required()
                 ->rule(fn($attribute, $value, $fail) => $value === '' ? $fail('Empty.') : null),

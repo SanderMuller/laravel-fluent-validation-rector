@@ -78,10 +78,10 @@ final class PeerSyntheticSourceOrderRequest extends FormRequest
     {
         return ['*' => FluentRule::array()
             ->children([
-            SyntheticOrderingHost::SORT_ORDER => FluentRule::integer()->nullable()->min(0),
-            SyntheticOrderingHost::NAME => FluentRule::string()->nullable()->max(255),
-            SyntheticOrderingHost::COLOR => FluentRule::string()->nullable(),
-        ])];
+                SyntheticOrderingHost::SORT_ORDER => FluentRule::integer()->nullable()->min(0),
+                SyntheticOrderingHost::NAME => FluentRule::string()->nullable()->max(255),
+                SyntheticOrderingHost::COLOR => FluentRule::string()->nullable(),
+            ])];
     }
 }
 

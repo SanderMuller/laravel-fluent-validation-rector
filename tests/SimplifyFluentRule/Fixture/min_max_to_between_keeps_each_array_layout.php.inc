@@ -41,12 +41,12 @@ class MinMaxToBetweenKeepsEachArrayLayout
                 ->required()
                 ->between(1, 100)
                 ->each([
-                'price' => $rules->numeric()
-                    ->required()
-                    ->min(0.01),
-                'ordered_at' => $rules->date()
-                    ->required(),
-            ]),
+                    'price' => $rules->numeric()
+                        ->required()
+                        ->min(0.01),
+                    'ordered_at' => $rules->date()
+                        ->required(),
+                ]),
         ];
     }
 }

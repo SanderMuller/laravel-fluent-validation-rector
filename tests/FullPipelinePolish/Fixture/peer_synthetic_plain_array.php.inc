@@ -79,9 +79,9 @@ final class PeerSyntheticPlainArrayRequest extends FormRequest
     {
         return ['*' => FluentRule::array()
             ->children([
-            SyntheticTag::NAME => FluentRule::string()->nullable()->max(255),
-            SyntheticTag::SORT_ORDER => FluentRule::integer()->nullable()->min(0),
-        ])];
+                SyntheticTag::NAME => FluentRule::string()->nullable()->max(255),
+                SyntheticTag::SORT_ORDER => FluentRule::integer()->nullable()->min(0),
+            ])];
     }
 }
 

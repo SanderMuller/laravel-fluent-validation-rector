@@ -34,9 +34,9 @@ class StorePushSubscriptionRequest extends FormRequest
             'endpoint' => FluentRule::string()->required()->url()->max(500),
             'keys' => FluentRule::array()
                 ->children([
-                'p256dh' => FluentRule::string()->required(),
-                'auth' => FluentRule::string()->required(),
-            ]),
+                    'p256dh' => FluentRule::string()->required(),
+                    'auth' => FluentRule::string()->required(),
+                ]),
         ];
     }
 }

@@ -32,11 +32,11 @@ class StoreMetaRowsRequest extends FormRequest
         return [
             'meta' => FluentRule::array()
                 ->children([
-                'rows' => FluentRule::array()
-                    ->each([
-                    'name' => FluentRule::string()->required(),
+                    'rows' => FluentRule::array()
+                        ->each([
+                            'name' => FluentRule::string()->required(),
+                        ]),
                 ]),
-            ]),
         ];
     }
 }

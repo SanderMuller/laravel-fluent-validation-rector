@@ -34,12 +34,12 @@ class MixedEachChildrenRequest extends FormRequest
         return [
             'data' => FluentRule::array()->required()
                 ->each([
-                'name' => FluentRule::string()->required(),
-                'email' => FluentRule::email()->required(),
-            ])
+                    'name' => FluentRule::string()->required(),
+                    'email' => FluentRule::email()->required(),
+                ])
                 ->children([
-                'meta' => FluentRule::string()->nullable(),
-            ]),
+                    'meta' => FluentRule::string()->nullable(),
+                ]),
         ];
     }
 }

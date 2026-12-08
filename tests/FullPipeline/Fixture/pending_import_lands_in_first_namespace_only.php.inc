@@ -66,9 +66,9 @@ class StoreTagRequest extends FormRequest
     {
         return ['tags' => FluentRule::array()
             ->each([
-            'name' => \SanderMuller\FluentValidation\FluentRule::string()->max(50),
-            'slug' => \SanderMuller\FluentValidation\FluentRule::string()->max(50),
-        ])];
+                'name' => \SanderMuller\FluentValidation\FluentRule::string()->max(50),
+                'slug' => \SanderMuller\FluentValidation\FluentRule::string()->max(50),
+            ])];
     }
 }
 

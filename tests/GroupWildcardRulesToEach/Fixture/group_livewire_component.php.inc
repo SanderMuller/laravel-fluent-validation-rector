@@ -32,8 +32,8 @@ class LivewireComponent extends Component
         return [
             'items' => FluentRule::array()->required()
                 ->each([
-                'name' => FluentRule::string()->required(),
-            ]),
+                    'name' => FluentRule::string()->required(),
+                ]),
         ];
     }
 }

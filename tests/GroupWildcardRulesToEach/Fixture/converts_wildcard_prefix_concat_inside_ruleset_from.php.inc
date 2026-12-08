@@ -53,9 +53,9 @@ final class WildcardPrefixConstInsideRuleSetFromRequest extends FormRequest
     {
         return RuleSet::from(['*' => FluentRule::array()
             ->children([
-            self::NAME => FluentRule::string()->required(),
-            self::COLOR => FluentRule::string()->nullable(),
-        ])]);
+                self::NAME => FluentRule::string()->required(),
+                self::COLOR => FluentRule::string()->nullable(),
+            ])]);
     }
 }
 

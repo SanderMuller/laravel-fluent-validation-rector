@@ -34,9 +34,9 @@ class WildcardAbsorptionRequest extends FormRequest
         return [
             'tags' => FluentRule::array()->required()
                 ->each([
-                'label' => FluentRule::string()->required(),
-                'color' => FluentRule::string()->nullable(),
-            ]),
+                    'label' => FluentRule::string()->required(),
+                    'color' => FluentRule::string()->nullable(),
+                ]),
         ];
     }
 }
