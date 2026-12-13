@@ -2,6 +2,32 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.20.0 - 2026-12-13
+
+<!-- verified-sha: 9e735190c2694cdd0af950b2a331d4959def6dc3 -->
+
+## Added
+
+- `ValidationArrayToFluentRuleRector` converts fields that use `Rule::when()` or `Rule::unless()`. The call moves into the fluent chain unchanged:
+
+  ```php
+  // before
+  'code' => [Rule::requiredIf(fn (): bool => $this->strict), Rule::unless($isLegacy, ['numeric', 'max:9999'])],
+
+  // after
+  'code' => FluentRule::field()
+      ->requiredIf(fn(): bool => $this->strict)
+      ->rule(Rule::unless($isLegacy, ['numeric', 'max:9999'])),
+  ```
+
+  The field keeps its native array when the fluent form could validate differently: a callable condition, a branch with an implicit, flow, `array` or `list` rule, a closure or variable branch, named arguments, a wildcard or non-literal key, or a sibling `bail` / `exclude*` rule. See [String and array converters](https://sandermuller.github.io/laravel-fluent-validation-rector/converters). `Rule::forEach()` still stays native.
+
+## Fixed
+
+- `validator()->make($data, [...])` and `make()` on a factory typed with `Illuminate\Contracts\Validation\Factory` were never converted. Both converters now handle them like `Validator::make()`.
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.19.0...1.20.0
+
 ## 1.19.0 - 2026-12-13
 
 <!-- verified-sha: e937fb41201535f29974339a90b6e018b398d031 -->
