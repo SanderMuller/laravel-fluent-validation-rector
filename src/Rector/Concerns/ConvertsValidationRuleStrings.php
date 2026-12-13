@@ -3,9 +3,9 @@
 namespace SanderMuller\FluentValidationRector\Rector\Concerns;
 
 use FilesystemIterator;
+use Illuminate\Contracts\Validation\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Factory;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;

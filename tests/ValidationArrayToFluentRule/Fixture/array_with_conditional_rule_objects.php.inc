@@ -32,7 +32,9 @@ class ConditionalRuleObjectFormRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', Rule::when(true, 'min:3')],
+            'name' => FluentRule::string()
+                ->required()
+                ->rule(Rule::when(true, 'min:3')),
             'role' => FluentRule::field()
                 ->required()
                 ->requiredIf(fn() => $this->isAdmin()),

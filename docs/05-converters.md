@@ -30,7 +30,8 @@ Array-based rules (`['required', 'string', Rule::unique(...)]`), including `Rule
 - **COMMA_SEPARATED conditional rules** keep strict string-like args, to avoid `Closure|bool|string $field` overload ambiguity.
 - **Dynamic concat rule strings** (`'required_if_accepted:' . $field`) lower to the native method when the rule name is a static leading literal and the rule takes the tail as one string. Otherwise they stay on a string-coercion-safe `->rule(<concat>)`.
 - **`Rule::` presence conditionals** (`requiredIf`, `requiredUnless`, `excludeIf`, `excludeUnless`, `prohibitedIf`, `prohibitedUnless`) convert when the argument is a closure or bool literal; matching is case-insensitive. Any other shape could be read as a *field name*, so the native array stays.
-- **Composite `Rule::` builders bail**: `Rule::when()` / `Rule::unless()` (`ConditionalRules`) and `Rule::forEach()` (`NestedRules`) have no faithful fluent equivalent.
+- **`Rule::when()` / `Rule::unless()`** become `->rule(Rule::when(...))` when the condition is not callable and each branch is a literal rule string or array with no implicit, flow, `array` or `list` rule (`required*`, `present*`, `accepted*`, `declined*`, `missing*`, `prohibited*`, `exclude*`, `filled`, `sometimes`, `nullable`, `bail`). Such a rule in a branch behaves differently once the field is a fluent rule, so the native array stays. It also stays for a closure condition, a closure or variable branch, a named argument, a field that also has `bail` or an `exclude*` rule, and a key that is not a literal string or holds `*`. A custom implicit rule registered with `Validator::extendImplicit()` is not detected.
+- **`Rule::forEach()`** (`NestedRules`) has no fluent equivalent, so the native array stays.
 
 </details>
 

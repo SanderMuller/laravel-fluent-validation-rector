@@ -10,6 +10,7 @@ use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassLike;
 use PHPStan\Analyser\Scope;
@@ -301,7 +302,10 @@ CODE_SAMPLE
                 continue;
             }
 
-            $fluent = $this->convertArrayToFluentRule($item->value);
+            $fluent = $this->convertArrayToFluentRule(
+                $item->value,
+                allowsConditionalRules: $item->key instanceof String_ && ! str_contains($item->key->value, '*'),
+            );
 
             if (! $fluent instanceof Expr) {
                 continue;
