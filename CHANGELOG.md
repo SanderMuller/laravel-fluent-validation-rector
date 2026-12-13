@@ -2,6 +2,20 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.19.0 - 2026-12-13
+
+<!-- verified-sha: e937fb41201535f29974339a90b6e018b398d031 -->
+
+## Added
+
+- `ValidationStringToFluentRuleRector` and `ValidationArrayToFluentRuleRector` now convert a `validator($data, [...])` call without a leading `\` in a namespaced file. Before, only `\validator(...)` or a call in a file without a namespace converted. The call converts when it resolves to Laravel's global `validator()` helper. A namespaced `validator()` function that Rector can load, for example through the project autoloader, still keeps the call as it is. See [Detection and limitations](https://sandermuller.github.io/laravel-fluent-validation-rector/limitations).
+
+## Changed
+
+- The minimum `rector/rector` version is now 2.9.3. Rector 2.9.3 changed the indentation of multiline method-call arguments, and this keeps the converted output the same on every supported Rector version.
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.18.0...1.19.0
+
 ## 1.18.0 - 2026-12-03
 
 <!-- verified-sha: d8597d5cec3faa849864394d930e454424300a77 -->
