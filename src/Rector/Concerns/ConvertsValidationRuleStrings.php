@@ -42,6 +42,10 @@ use Rector\PhpParser\Node\FileNode;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionNamedType;
+use SanderMuller\FluentValidation\FluentRule;
 use SanderMuller\FluentValidationRector\Internal\ExactNumericLiteral;
 use SanderMuller\FluentValidationRector\Internal\UnsafeParentsCache;
 use SplFileInfo;
@@ -124,6 +128,13 @@ trait ConvertsValidationRuleStrings
      * @var array<string, array{descendant: string, method: string, op: string}>
      */
     private static array $unsafeParentDetails = [];
+
+    /**
+     * Method lookups by factory name, then method name.
+     *
+     * @var array<string, array<string, bool>>
+     */
+    private static array $ruleClassMethods = [];
 
     /** @var array<string, string> */
     private const array TYPE_MAP = [
@@ -1932,12 +1943,39 @@ trait ConvertsValidationRuleStrings
         }
 
         if ($type !== 'field') {
-            return true;
+            return $this->ruleClassHasMethod($type, $modifierName);
         }
 
         // For field type, only presence modifiers and embedded rules are safe
         return in_array($modifierName, self::FIELD_SAFE_MODIFIERS, true)
             || in_array($modifierName, self::COMMA_SEPARATED_ARGS_RULES, true);
+    }
+
+    /**
+     * Whether the rule class that `FluentRule::$type()` returns has the method.
+     * `'boolean|max:3'` must not become `FluentRule::boolean()->max(3)`:
+     * `BooleanRule` has no `max()`. The check reads the installed
+     * laravel-fluent-validation, so it follows the version in the app.
+     */
+    private function ruleClassHasMethod(string $type, string $method): bool
+    {
+        return self::$ruleClassMethods[$type][$method] ??= $this->reflectRuleClassHasMethod($type, $method);
+    }
+
+    private function reflectRuleClassHasMethod(string $type, string $method): bool
+    {
+        // A factory that cannot be read gives no answer; keep the conversion.
+        if (! method_exists(FluentRule::class, $type)) {
+            return true;
+        }
+
+        $returnType = (new ReflectionMethod(FluentRule::class, $type))->getReturnType();
+
+        if (! $returnType instanceof ReflectionNamedType || ! class_exists($returnType->getName())) {
+            return true;
+        }
+
+        return (new ReflectionClass($returnType->getName()))->hasMethod($method);
     }
 
     private function withFluentNewline(MethodCall $call): MethodCall

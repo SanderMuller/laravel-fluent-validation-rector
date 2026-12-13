@@ -528,7 +528,7 @@ trait ConvertsValidationRuleArrays
 
         // MethodCall: could be a chained Rule::unique/exists or Password chain
         if ($value instanceof MethodCall) {
-            return $this->classifyMethodCall($expr, $value);
+            return $this->classifyMethodCall($expr, $value, $type);
         }
 
         // Nested array tuple: ['required_if', $field, $value] or ['max', $expr]
@@ -968,10 +968,10 @@ trait ConvertsValidationRuleArrays
         return false;
     }
 
-    private function classifyMethodCall(Expr $expr, MethodCall $methodCall): Expr
+    private function classifyMethodCall(Expr $expr, MethodCall $methodCall, string $type): Expr
     {
         // Try to convert chained Rule::unique/exists to fluent callback form
-        $dbResult = $this->convertChainedDatabaseRule($expr, $methodCall);
+        $dbResult = $this->convertChainedDatabaseRule($expr, $methodCall, $type);
 
         if ($dbResult instanceof Expr) {
             return $dbResult;
@@ -1223,7 +1223,7 @@ trait ConvertsValidationRuleArrays
      * Convert Rule::unique('table')->ignore($id) to ->unique('table', null, fn ($rule) => $rule->ignore($id)).
      * Returns null if the expression is not a chained database rule.
      */
-    private function convertChainedDatabaseRule(Expr $chain, MethodCall $methodCall): ?Expr
+    private function convertChainedDatabaseRule(Expr $chain, MethodCall $methodCall, string $type): ?Expr
     {
         $unwrapped = $this->unwrapMethodChain($methodCall);
 
@@ -1241,6 +1241,11 @@ trait ConvertsValidationRuleArrays
         $rootMethod = $this->getName($root->name);
 
         if ($rootMethod !== 'unique' && $rootMethod !== 'exists') {
+            return null;
+        }
+
+        // `BooleanRule`, `ArrayRule` and the file rules have no `unique()` or `exists()`.
+        if (! $this->ruleClassHasMethod($type, $rootMethod)) {
             return null;
         }
 

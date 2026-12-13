@@ -123,6 +123,20 @@ final class ValidationEquivalenceTest extends TestCase
     /** @return iterable<string, array{data: array<string, mixed>, stringRules: array<string, mixed>, fluentRules: array<string, mixed>, attributeNames?: array<string, string>, customMessages?: array<string, string>, expectedMessagesContain?: string, langLines?: array<string, string>, expectedErrorKeys?: list<string>, expectedMessageCount?: int}> */
     public static function provideEquivalenceCases(): iterable
     {
+        yield 'declined with max kept as a string rule — too long' => [
+            'data' => ['archived' => 'false'],
+            'stringRules' => ['archived' => ['declined', 'max:3']],
+            'fluentRules' => ['archived' => FluentRule::declined()->rule('max:3')],
+            'expectedErrorKeys' => ['archived'],
+        ];
+
+        yield 'declined with max kept as a string rule — passes' => [
+            'data' => ['archived' => 'no'],
+            'stringRules' => ['archived' => ['declined', 'max:3']],
+            'fluentRules' => ['archived' => FluentRule::declined()->rule('max:3')],
+            'expectedErrorKeys' => [],
+        ];
+
         yield 'simple required+email+max — invalid email' => [
             'data' => ['email' => 'not-an-email'],
             'stringRules' => ['email' => 'required|email|max:255'],
