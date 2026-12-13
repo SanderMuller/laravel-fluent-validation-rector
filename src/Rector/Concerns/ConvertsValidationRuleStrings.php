@@ -1925,6 +1925,12 @@ trait ConvertsValidationRuleStrings
      */
     private function isModifierValidForType(string $type, string $modifierName): bool
     {
+        // Only the numeric rule has `digits()` and `digitsBetween()`, and both add
+        // `integer`, which refuses a leading zero that `numeric|digits:4` accepts.
+        if ($type !== 'integer' && in_array($modifierName, ['digits', 'digitsBetween'], true)) {
+            return false;
+        }
+
         if ($type !== 'field') {
             return true;
         }
