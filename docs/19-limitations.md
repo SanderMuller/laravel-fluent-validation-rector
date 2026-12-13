@@ -4,7 +4,7 @@
 
 The converters find rules-shaped methods by content signature: a string-keyed `return [...]` whose values include a recognized rule string, a `Rule::*()` call, a FluentRule chain, or a constructor-form rule object. No config needed for any of these:
 
-- `Validator::validate(...)` and the global `validator(...)` helper, when prefixed with `\` or in the global namespace.
+- `Validator::validate(...)` and the global `validator(...)` helper, with or without a leading `\` in a namespaced file. A namespaced `validator()` function that shadows the helper keeps the call as it is, when Rector can load it (for example through the project autoloader). A shadow that Rector cannot load is not detected.
 - Custom-named rules methods (`editorRules()`, `rulesWithoutPrefix()`) on classes that qualify: FormRequest descendants, trait users, Livewire components, and [`#[FluentRules]`](12-fluent-rules-attribute.md)-marked methods.
 - Dynamic args inside non-conditional tuples: `['max', $cond ? 15 : 20]`, `['between', config('a'), config('b')]`, `['max', $this->limit ?? 10]`.
 - `#[Validate]` args: the rule string, `as:` / `attribute:` (→ `->label()`), and `onUpdate: false` as a real-time opt-out marker.

@@ -10,11 +10,11 @@ use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
-use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassLike;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
 use Rector\BetterPhpDocParser\PhpDocInfo\PhpDocInfoFactory;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
@@ -27,6 +27,7 @@ use SanderMuller\FluentValidationRector\Rector\Concerns\DetectsInheritedTraits;
 use SanderMuller\FluentValidationRector\Rector\Concerns\DetectsRulesShapedMethods;
 use SanderMuller\FluentValidationRector\Rector\Concerns\IdentifiesLivewireClasses;
 use SanderMuller\FluentValidationRector\Rector\Concerns\QualifiesForRulesProcessing;
+use SanderMuller\FluentValidationRector\Rector\Concerns\ResolvesGlobalValidatorHelper;
 use SanderMuller\FluentValidationRector\Rector\Concerns\ShortCircuitsIrrelevantFiles;
 use SanderMuller\FluentValidationRector\Tests\ValidationArrayToFluentRule\ValidationArrayToFluentRuleRectorTest;
 use Symplify\RuleDocGenerator\Contract\DocumentedRuleInterface;
@@ -51,10 +52,12 @@ final class ValidationArrayToFluentRuleRector extends AbstractRector implements 
     use DetectsRulesShapedMethods;
     use IdentifiesLivewireClasses;
     use QualifiesForRulesProcessing;
+    use ResolvesGlobalValidatorHelper;
     use ShortCircuitsIrrelevantFiles;
 
     public function __construct(
         private readonly PhpDocInfoFactory $phpDocInfoFactory,
+        private readonly ReflectionProvider $reflectionProvider,
     ) {
         RunSummary::registerShutdownHandler();
     }
@@ -62,6 +65,11 @@ final class ValidationArrayToFluentRuleRector extends AbstractRector implements 
     protected function phpDocInfoFactory(): PhpDocInfoFactory
     {
         return $this->phpDocInfoFactory;
+    }
+
+    protected function reflectionProvider(): ReflectionProvider
+    {
+        return $this->reflectionProvider;
     }
 
     public function getRuleDefinition(): RuleDefinition
@@ -155,8 +163,9 @@ CODE_SAMPLE
             return $this->emitWithImport($this->refactorValidatorMake($node));
         }
 
-        // Global `validator(<data>, <rules>)` helper — see sibling rector
-        // for rationale on the conservative resolution check.
+        // Global `validator(<data>, <rules>)` helper. Converts only when
+        // the call resolves to the global `validator()` function; see
+        // ResolvesGlobalValidatorHelper for the resolution rules.
         if ($node instanceof FuncCall) {
             return $this->emitWithImport($this->refactorGlobalValidatorHelper($node));
         }
@@ -234,20 +243,12 @@ CODE_SAMPLE
      * Handle the global `validator(<data>, <rules>)` helper. Same arg
      * layout as `Validator::make()` (arg 0 = data, arg 1 = rules).
      *
-     * Resolution: bail unless the call unambiguously targets the global
-     * `\validator`. PhpParser's `namespacedName` attribute on the Name
-     * node signals a possible userland shadow when set to a non-
-     * `validator` value.
+     * Bails unless the call resolves to the global `validator()`
+     * function (see ResolvesGlobalValidatorHelper).
      */
     private function refactorGlobalValidatorHelper(FuncCall $node): ?FuncCall
     {
-        if (! $node->name instanceof Name || ! $this->isName($node->name, 'validator')) {
-            return null;
-        }
-
-        $namespacedName = $node->name->getAttribute('namespacedName');
-
-        if ($namespacedName instanceof Name && $namespacedName->toString() !== 'validator') {
+        if (! $this->resolvesToGlobalValidatorHelper($node)) {
             return null;
         }
 
