@@ -2,6 +2,47 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.21.0 - 2026-12-13
+
+<!-- verified-sha: 3cfcfca4f828f7f8493520933ee199b68bb01df1 -->
+
+## Added
+
+- `ValidatorToRuleSetRector`, in the new opt-in set `FluentValidationSetList::RULE_SET`. It rewrites an inline validator to `RuleSet::from()`:
+
+  ```php
+  // before
+  $validated = Validator::make($input, ['title' => FluentRule::string()->required()])->validate();
+
+  $validator = validator($input, ['title' => 'required|string']);
+
+  if ($validator->fails()) {
+      return $validator->messages()->first();
+  }
+
+  // after
+  $validated = RuleSet::from(['title' => FluentRule::string()->required()])->validate($input);
+
+  $validator = RuleSet::from(['title' => 'required|string'])->check($input);
+
+  if ($validator->fails()) {
+      return $validator->errors()->first();
+  }
+  ```
+
+  The set is not part of `ALL`. The rule converts a validator only when `RuleSet` and Laravel's validator give the same validated data and the same errors. It leaves wildcard keys, fluent chains with `each()`, `children()`, `exclude*()` or `accepted()`, rules it cannot read, and `$request->validate()`. See [Inline validators to RuleSet](https://sandermuller.github.io/laravel-fluent-validation-rector/rule-set).
+
+## Changed
+
+- Requires `sandermuller/laravel-fluent-validation` ^1.48.3 (was ^1.45.1). On an older version, pin this package below 1.21.
+
+## Fixed
+
+- `'numeric|digits:4'` and `'numeric|digits_between:2,4'` converted to `FluentRule::numeric()->digits(4)` and `->digitsBetween(2, 4)`. Those methods add the `integer` rule, which refuses a value with a leading zero such as `0123`. Both now convert to `->rule('digits:4')` and `->rule('digits_between:2,4')`. A field with `integer` in the source still gets `->digits()`.
+- `'string|digits:4'` converted to `FluentRule::string()->digits(4)`, a method that does not exist. It now converts to `FluentRule::string()->rule('digits:4')`.
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.20.0...1.21.0
+
 ## 1.20.0 - 2026-12-13
 
 <!-- verified-sha: 9e735190c2694cdd0af950b2a331d4959def6dc3 -->
