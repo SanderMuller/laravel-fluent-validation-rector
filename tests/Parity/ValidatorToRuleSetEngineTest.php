@@ -2,6 +2,7 @@
 
 namespace SanderMuller\FluentValidationRector\Tests\Parity;
 
+use ErrorException;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -20,7 +21,7 @@ use TypeError;
 
 /**
  * @param  callable(): array<array-key, mixed>  $validate
- * @return array{string, array<array-key, mixed>}
+ * @return array{string, array<array-key, mixed>|string}
  */
 function validationOutcome(callable $validate): array
 {
@@ -28,6 +29,9 @@ function validationOutcome(callable $validate): array
         return ['passed', $validate()];
     } catch (ValidationException $validationException) {
         return ['failed', $validationException->validator->errors()->toArray()];
+    } catch (ErrorException $errorException) {
+        // Laravel 12 converts an array value to a string in `digits_between`.
+        return ['error', $errorException->getMessage()];
     }
 }
 
