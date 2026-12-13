@@ -2,6 +2,19 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.21.1 - 2026-12-13
+
+<!-- verified-sha: 87bc893aa1fcedc25d8cad2adf9c34bfb8b0c1c8 -->
+
+## Fixed
+
+- The string, array and Livewire attribute converters emitted a method that the fluent rule class does not have, and the converted code failed at runtime. `'boolean|max:3'` became `FluentRule::boolean()->max(3)`, `['declined', 'max:3']` became `FluentRule::declined()->max(3)`, and `'date|regex:...'` became `FluentRule::date()->regex(...)`. Such a rule now stays as `->rule('max:3')`.
+- A chained `Rule::unique(...)->ignore(...)` or `Rule::exists(...)->where(...)` next to a `boolean`, `array`, `file`, `image`, `password` or `declined` rule became `->unique(...)` or `->exists(...)`, which those rule classes do not have. It now stays as `->rule(Rule::unique(...)->ignore(...))`.
+
+If an earlier version converted such a rule in your code, change the call back to `->rule('...')` by hand: the rule does not rewrite code that is already fluent.
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.21.0...1.21.1
+
 ## 1.21.0 - 2026-12-13
 
 <!-- verified-sha: 3cfcfca4f828f7f8493520933ee199b68bb01df1 -->
