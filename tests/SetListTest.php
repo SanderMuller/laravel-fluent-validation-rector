@@ -70,3 +70,11 @@ it('VALIDATED_INPUT set registers the accessor rules', function (): void {
         ->toContain('UseValidatedInputNullableIntegerRector::class')
         ->toContain('UseValidatedInputNullableStringRector::class');
 });
+
+it('ALL set does not include RULE_SET', function (): void {
+    expect(file_get_contents(FluentValidationSetList::ALL))->not->toContain('rule-set.php');
+});
+
+it('RULE_SET set registers the validator rule', function (): void {
+    expect(file_get_contents(FluentValidationSetList::RULE_SET))->toContain('ValidatorToRuleSetRector::class');
+});

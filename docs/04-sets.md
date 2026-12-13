@@ -10,6 +10,7 @@
 | `POLISH` | [`UpdateRulesReturnTypeDocblockRector`](10-polish.md), **not** in `ALL` |
 | `SCHEMA` | [`ConvertToFluentSchemaRector`](11-schema.md), **not** in `ALL` |
 | `VALIDATED_INPUT` | [`UseValidatedInputNullableStringRector`, `UseValidatedInputFileRector`, `UseValidatedInputNullableIntegerRector`, `UseValidatedInputDateRector`, `UseValidatedInputEnumRector`](20-validated-input.md), **not** in `ALL` |
+| `RULE_SET` | [`ValidatorToRuleSetRector`](21-rule-set.md), **not** in `ALL` |
 
 ```php
 // Just conversion

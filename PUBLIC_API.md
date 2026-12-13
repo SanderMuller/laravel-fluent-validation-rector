@@ -50,6 +50,7 @@ implementation detail.
 - `FluentValidationSetList::SIMPLIFY`
 - `FluentValidationSetList::SCHEMA`
 - `FluentValidationSetList::VALIDATED_INPUT`
+- `FluentValidationSetList::RULE_SET`
 
 ## Rector class FQNs
 
@@ -73,6 +74,7 @@ All rector class names are committed. Renames break consumer
 - `SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableIntegerRector`
 - `SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableStringRector`
 - `SanderMuller\FluentValidationRector\Rector\ValidationArrayToFluentRuleRector`
+- `SanderMuller\FluentValidationRector\Rector\ValidatorToRuleSetRector`
 - `SanderMuller\FluentValidationRector\Rector\ValidationStringToFluentRuleRector`
 
 ## Rector configuration constants

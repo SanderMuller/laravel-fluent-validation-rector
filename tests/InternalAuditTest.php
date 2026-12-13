@@ -33,6 +33,7 @@ use SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableIntegerR
 use SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableStringRector;
 use SanderMuller\FluentValidationRector\Rector\ValidationArrayToFluentRuleRector;
 use SanderMuller\FluentValidationRector\Rector\ValidationStringToFluentRuleRector;
+use SanderMuller\FluentValidationRector\Rector\ValidatorToRuleSetRector;
 use SanderMuller\FluentValidationRector\Set\FluentValidationSetList;
 use SplFileInfo;
 
@@ -69,6 +70,7 @@ final class InternalAuditTest extends TestCase
         UseValidatedInputNullableStringRector::class,
         ValidationArrayToFluentRuleRector::class,
         ValidationStringToFluentRuleRector::class,
+        ValidatorToRuleSetRector::class,
         // Typed config DTO builders — opt-in alternative to the constant-array
         // configuration shape; produce the same wire-key array via ->toArray().
         DocblockNarrowOptions::class,

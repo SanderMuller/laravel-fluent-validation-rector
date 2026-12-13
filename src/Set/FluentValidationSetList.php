@@ -21,4 +21,6 @@ final class FluentValidationSetList
     public const string SCHEMA = self::SETS_DIR . 'schema.php';
 
     public const string VALIDATED_INPUT = self::SETS_DIR . 'validated-input.php';
+
+    public const string RULE_SET = self::SETS_DIR . 'rule-set.php';
 }

@@ -15,7 +15,7 @@
     "require": {
         "php": "^8.3",
         "rector/rector": "^2.9.3",
-        "sandermuller/laravel-fluent-validation": "^1.45.1",
+        "sandermuller/laravel-fluent-validation": "^1.48.3",
         "symplify/rule-doc-generator-contracts": "^11.2"
     },
     "require-dev": {
