@@ -333,7 +333,7 @@ trait LogsSkipReasons
      * see the fallback decline to truncate across back-to-back runs,
      * which is an acceptable degradation vs. losing entries.
      */
-    private const STALE_SENTINEL_SECONDS = 300;
+    private const int STALE_SENTINEL_SECONDS = 300;
 
     /**
      * Decide whether an existing sentinel belongs to a prior rector
