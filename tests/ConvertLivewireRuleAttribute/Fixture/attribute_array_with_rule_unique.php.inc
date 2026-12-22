@@ -2,13 +2,13 @@
 
 namespace SanderMuller\FluentValidationRector\Tests\ConvertLivewireRuleAttribute\Fixture;
 
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rule\Unique;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 final class ArrayRuleUniqueAttributeComponent extends Component
 {
-    #[Validate(['required', 'email', new Rule\Unique('users', 'email')])]
+    #[Validate(['required', 'email', new Unique('users', 'email')])]
     public string $email = '';
 }
 
@@ -19,8 +19,8 @@ final class ArrayRuleUniqueAttributeComponent extends Component
 namespace SanderMuller\FluentValidationRector\Tests\ConvertLivewireRuleAttribute\Fixture;
 
 use SanderMuller\FluentValidation\FluentRule;
-use Illuminate\Validation\Rule\Unique;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Validation\Rule\Unique;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
