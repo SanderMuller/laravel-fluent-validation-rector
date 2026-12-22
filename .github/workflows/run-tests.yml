@@ -30,9 +30,14 @@ jobs:
       fail-fast: true
       matrix:
         os: [ubuntu-latest, windows-latest]
-        php: [8.4]
+        php: [8.6, 8.5, 8.4]
         stability: [prefer-lowest, prefer-stable]
         laravel: ['12.*', '13.*']
+        exclude:
+          # Pest 4 needs a ParaTest release that stops at PHP 8.5, and Pest 5 cannot
+          # install next to testbench 10, so PHP 8.6 runs on Laravel 13 only.
+          - php: 8.6
+            laravel: '12.*'
         include:
           - laravel: '12.*'
             testbench: '^10.11'
