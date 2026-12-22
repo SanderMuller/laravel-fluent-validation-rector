@@ -4,7 +4,7 @@
 composer require --dev sandermuller/laravel-fluent-validation-rector
 ```
 
-**Requirements:** PHP 8.3+, Rector 2.9.3+, and [`sandermuller/laravel-fluent-validation`](https://github.com/sandermuller/laravel-fluent-validation) ^1.48.3.
+**Requirements:** PHP 8.4+, Rector 2.9.3+, and [`sandermuller/laravel-fluent-validation`](https://github.com/sandermuller/laravel-fluent-validation) ^1.48.3.
 
 On an older fluent-validation, pin the rector to match:
 
