@@ -87,7 +87,9 @@ $publishedAt = $safe->filled('published_at') ? $safe->date('published_at') : nul
 $publishedAt = $safe->date('published_at');
 ```
 
-`date()` returns null for a blank or absent field, so the check changes nothing. The rule also accepts the inverted `isNotFilled('k')` with the branches swapped. It leaves `has()` and `missing()` alone: they look up the key with `Arr::has()`, which reads `*` and `{first}` differently from the `data_get()` that `date()` uses. A format or timezone argument must be a string literal, `null` or a certainly defined variable, because the ternary reads it only when the field is filled. The receiver and key follow the same rules as for `nullableString()`. The receiver can be Laravel's `ValidatedInput` or a `Request`, but not a subclass that overrides `filled()`, `isNotFilled()`, `date()` or a helper they call.
+`date()` returns null for a blank or absent field, so the check changes nothing. The rule also accepts the inverted `isNotFilled('k')` with the branches swapped. It leaves `has()` and `missing()` alone: they look up the key with `Arr::has()`, which reads `*` and `{first}` differently from the `data_get()` that `date()` uses.
+
+A format or timezone argument must be a string literal, `null` or a certainly defined variable, because the ternary reads it only when the field is filled. The receiver and key follow the same rules as for `nullableString()`. The receiver can be Laravel's `ValidatedInput` or a `Request`, but not a subclass that overrides `filled()`, `isNotFilled()`, `date()` or a helper they call.
 
 ## `UseValidatedInputEnumRector`
 
@@ -99,6 +101,8 @@ $status = PostStatus::tryFrom($safe->string('status')->value());
 $status = $safe->enum('status', PostStatus::class);
 ```
 
-The reads are the same as for `nullableString()`. The receiver can be Laravel's `ValidatedInput` or a `Request`, but not a subclass that overrides `string()`, `str()`, `enum()` or a helper they call. The enum must be string-backed, and no case value may be blank or numeric: for a blank field `enum()` returns null where `tryFrom('')` returns a `''` case, and `enum()` passes a bool, an int or a float to `tryFrom()` as it is, so `false` can match a `'0'` case and `1.5` a `'1'` case. An int-backed enum is left alone, and so are `from()`, a default argument to `string()`, and a Stringable call between `string()` and the conversion.
+The reads are the same as for `nullableString()`. The receiver can be Laravel's `ValidatedInput` or a `Request`, but not a subclass that overrides `string()`, `str()`, `enum()` or a helper they call.
+
+The enum must be string-backed, and no case value may be blank or numeric: for a blank field `enum()` returns null where `tryFrom('')` returns a `''` case, and `enum()` passes a bool, an int or a float to `tryFrom()` as it is, so `false` can match a `'0'` case and `1.5` a `'1'` case. An int-backed enum is left alone, and so are `from()`, a default argument to `string()`, and a Stringable call between `string()` and the conversion.
 
 **Known differences.** For a float with a fraction, both forms give null, but `enum()` also makes PHP log a "float to int" deprecation. For an array, the original gives null with an "Array to string conversion" warning, and `enum()` throws a `TypeError`. `Rule::enum()`, `string` and `in` validation reject both values, so they reach the read only from unvalidated input, for example a JSON body read straight from the request, or from a field validated without a type rule.

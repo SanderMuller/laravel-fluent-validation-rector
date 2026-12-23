@@ -12,6 +12,11 @@ final class SkipCallFallback
 
         return $safe->filled('rank') ? $safe->integer('rank') : $this->defaultRank();
     }
+
+    private function defaultRank(): int
+    {
+        return 5;
+    }
 }
 
 ?>

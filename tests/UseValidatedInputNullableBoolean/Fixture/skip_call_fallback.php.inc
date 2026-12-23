@@ -12,6 +12,11 @@ final class SkipCallFallback
 
         return $safe->filled('is_featured') ? $safe->boolean('is_featured') : $this->defaultFeatured();
     }
+
+    private function defaultFeatured(): bool
+    {
+        return true;
+    }
 }
 
 ?>

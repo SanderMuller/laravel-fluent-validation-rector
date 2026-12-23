@@ -22,7 +22,10 @@ use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\VariadicPlaceholder;
 use PHPStan\Analyser\Scope;
+use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
+use PHPStan\Type\UnionType;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
 use SanderMuller\FluentValidation\ValidatedInput;
@@ -38,6 +41,71 @@ use SanderMuller\FluentValidation\ValidatedInput;
 trait MatchesValidatedInputReads
 {
     private const array STRINGABLE_TERMINALS = ['value', 'tostring', '__tostring'];
+
+    /**
+     * The `$accessor` call for a `filled()` check around a `$readMethod` read
+     * on the package `ValidatedInput`, or null when the ternary is anything
+     * else or the installed package version does not have the accessor.
+     */
+    private function refactorFilledRead(Ternary $ternary, string $readMethod, string $accessor, Type $fallbackType): ?MethodCall
+    {
+        $parts = $this->normalizeTernary($ternary);
+
+        if ($parts === null) {
+            return null;
+        }
+
+        [$condition, $whenTrue, $whenFalse] = $parts;
+
+        if (! $condition instanceof MethodCall) {
+            return null;
+        }
+
+        if ($this->methodNameIs($condition, 'filled')) {
+            [$read, $fallback] = [$whenTrue, $whenFalse];
+        } elseif ($this->methodNameIs($condition, 'isnotfilled')) {
+            [$read, $fallback] = [$whenFalse, $whenTrue];
+        } else {
+            return null;
+        }
+
+        if (! $read instanceof MethodCall || ! $this->methodNameIs($read, $readMethod)) {
+            return null;
+        }
+
+        $conditionKey = $this->soleArgument($condition);
+        $readKey = $this->soleArgument($read);
+
+        if (! $conditionKey instanceof Expr || ! $readKey instanceof Expr) {
+            return null;
+        }
+
+        if (! $this->sameReceiverAndKey($condition, $conditionKey, $read, $readKey)) {
+            return null;
+        }
+
+        if (! $this->isPackageValidatedInput($condition->var)) {
+            return null;
+        }
+
+        if (! $this->getType($condition->var)->hasMethod($accessor)->yes()) {
+            return null;
+        }
+
+        $args = [new Arg($conditionKey)];
+
+        if (! $this->isNullConstant($fallback)) {
+            $acceptsFallback = (new UnionType([$fallbackType, new NullType()]))->isSuperTypeOf($this->getType($fallback))->yes();
+
+            if (! $acceptsFallback || ! $this->isSafeEagerFallback($fallback)) {
+                return null;
+            }
+
+            $args[] = new Arg($fallback);
+        }
+
+        return new MethodCall($condition->var, $accessor, $args);
+    }
 
     /**
      * True when PHPStan types the expression as the package `ValidatedInput`.

@@ -3,13 +3,8 @@
 namespace SanderMuller\FluentValidationRector\Rector;
 
 use PhpParser\Node;
-use PhpParser\Node\Arg;
-use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Ternary;
 use PHPStan\Type\IntegerType;
-use PHPStan\Type\NullType;
-use PHPStan\Type\UnionType;
 use Rector\Rector\AbstractRector;
 use SanderMuller\FluentValidationRector\Rector\Concerns\MatchesValidatedInputReads;
 use SanderMuller\FluentValidationRector\Rector\Concerns\ShortCircuitsIrrelevantFiles;
@@ -77,62 +72,6 @@ CODE_SAMPLE,
             return null;
         }
 
-        $parts = $this->normalizeTernary($node);
-
-        if ($parts === null) {
-            return null;
-        }
-
-        [$condition, $whenTrue, $whenFalse] = $parts;
-
-        if (! $condition instanceof MethodCall) {
-            return null;
-        }
-
-        if ($this->methodNameIs($condition, 'filled')) {
-            [$read, $fallback] = [$whenTrue, $whenFalse];
-        } elseif ($this->methodNameIs($condition, 'isnotfilled')) {
-            [$read, $fallback] = [$whenFalse, $whenTrue];
-        } else {
-            return null;
-        }
-
-        if (! $read instanceof MethodCall || ! $this->methodNameIs($read, 'integer')) {
-            return null;
-        }
-
-        $conditionKey = $this->soleArgument($condition);
-        $readKey = $this->soleArgument($read);
-
-        if (! $conditionKey instanceof Expr || ! $readKey instanceof Expr) {
-            return null;
-        }
-
-        if (! $this->sameReceiverAndKey($condition, $conditionKey, $read, $readKey)) {
-            return null;
-        }
-
-        if (! $this->isPackageValidatedInput($condition->var)) {
-            return null;
-        }
-
-        $args = [new Arg($conditionKey)];
-
-        if (! $this->isNullConstant($fallback)) {
-            if (! $this->isSafeEagerFallback($fallback) || ! $this->isNullableInteger($fallback)) {
-                return null;
-            }
-
-            $args[] = new Arg($fallback);
-        }
-
-        return new MethodCall($condition->var, 'nullableInteger', $args);
-    }
-
-    private function isNullableInteger(Expr $fallback): bool
-    {
-        return (new UnionType([new IntegerType(), new NullType()]))
-            ->isSuperTypeOf($this->getType($fallback))
-            ->yes();
+        return $this->refactorFilledRead($node, 'integer', 'nullableInteger', new IntegerType());
     }
 }
