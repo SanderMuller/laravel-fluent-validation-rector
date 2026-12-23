@@ -6,7 +6,7 @@
 ->withSets([FluentValidationSetList::VALIDATED_INPUT])
 ```
 
-The `nullableString()`, `nullableInteger()` and `file()` rules fire only when PHPStan types the receiver as the package's `SanderMuller\FluentValidation\ValidatedInput`, which `safe()` returns on a `HasFluentRules` FormRequest and `RuleSet::check()->safe()` returns elsewhere. Laravel's own `Illuminate\Support\ValidatedInput` does not have these accessors.
+The `nullableString()`, `nullableInteger()`, `nullableBoolean()` and `file()` rules fire only when PHPStan types the receiver as the package's `SanderMuller\FluentValidation\ValidatedInput`, which `safe()` returns on a `HasFluentRules` FormRequest and `RuleSet::check()->safe()` returns elsewhere. Laravel's own `Illuminate\Support\ValidatedInput` does not have these accessors.
 
 ## `UseValidatedInputNullableStringRector`
 
@@ -46,6 +46,20 @@ $limit = $safe->nullableInteger('limit', 10);
 ```
 
 `nullableInteger()` is this ternary, so the result is the same for every value. The conditions, receiver and key follow the same rules as for `nullableString()`. The fallback must be typed `int|null` and be a literal, a constant or a certainly defined variable. A second argument to `integer()` is left alone.
+
+## `UseValidatedInputNullableBooleanRector`
+
+```php
+// Before
+$featured = $safe->filled('is_featured') ? $safe->boolean('is_featured') : null;
+$notify = $safe->filled('notify') ? $safe->boolean('notify') : true;
+
+// After
+$featured = $safe->nullableBoolean('is_featured');
+$notify = $safe->nullableBoolean('notify', true);
+```
+
+`nullableBoolean()` is this ternary, so the result is the same for every value. It needs laravel-fluent-validation 1.58.0; on an older version the rule does nothing. The conditions, receiver and key follow the same rules as for `nullableString()`. The fallback must be typed `bool|null` and be a literal, a constant or a certainly defined variable. A second argument to `boolean()` is left alone.
 
 ## `UseValidatedInputFileRector`
 

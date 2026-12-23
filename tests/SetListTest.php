@@ -67,6 +67,7 @@ it('VALIDATED_INPUT set registers the accessor rules', function (): void {
         ->toContain('UseValidatedInputDateRector::class')
         ->toContain('UseValidatedInputEnumRector::class')
         ->toContain('UseValidatedInputFileRector::class')
+        ->toContain('UseValidatedInputNullableBooleanRector::class')
         ->toContain('UseValidatedInputNullableIntegerRector::class')
         ->toContain('UseValidatedInputNullableStringRector::class');
 });

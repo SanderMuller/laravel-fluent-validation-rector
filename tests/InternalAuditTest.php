@@ -29,6 +29,7 @@ use SanderMuller\FluentValidationRector\Rector\UpdateRulesReturnTypeDocblockRect
 use SanderMuller\FluentValidationRector\Rector\UseValidatedInputDateRector;
 use SanderMuller\FluentValidationRector\Rector\UseValidatedInputEnumRector;
 use SanderMuller\FluentValidationRector\Rector\UseValidatedInputFileRector;
+use SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableBooleanRector;
 use SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableIntegerRector;
 use SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableStringRector;
 use SanderMuller\FluentValidationRector\Rector\ValidationArrayToFluentRuleRector;
@@ -66,6 +67,7 @@ final class InternalAuditTest extends TestCase
         UseValidatedInputDateRector::class,
         UseValidatedInputEnumRector::class,
         UseValidatedInputFileRector::class,
+        UseValidatedInputNullableBooleanRector::class,
         UseValidatedInputNullableIntegerRector::class,
         UseValidatedInputNullableStringRector::class,
         ValidationArrayToFluentRuleRector::class,

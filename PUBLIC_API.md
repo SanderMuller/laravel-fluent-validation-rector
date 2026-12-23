@@ -71,6 +71,7 @@ All rector class names are committed. Renames break consumer
 - `SanderMuller\FluentValidationRector\Rector\UseValidatedInputDateRector`
 - `SanderMuller\FluentValidationRector\Rector\UseValidatedInputEnumRector`
 - `SanderMuller\FluentValidationRector\Rector\UseValidatedInputFileRector`
+- `SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableBooleanRector`
 - `SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableIntegerRector`
 - `SanderMuller\FluentValidationRector\Rector\UseValidatedInputNullableStringRector`
 - `SanderMuller\FluentValidationRector\Rector\ValidationArrayToFluentRuleRector`

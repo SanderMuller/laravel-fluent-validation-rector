@@ -31,6 +31,7 @@ return RectorConfig::configure()
 | [`UseValidatedInputNullableStringRector`](20-validated-input.md) | `VALIDATED_INPUT`, **not** in `ALL` | `filled() ? string()->value() : $fallback` → `nullableString()` |
 | [`UseValidatedInputFileRector`](20-validated-input.md) | `VALIDATED_INPUT`, **not** in `ALL` | `input() instanceof UploadedFile ? input() : null` → `file()` |
 | [`UseValidatedInputNullableIntegerRector`](20-validated-input.md) | `VALIDATED_INPUT`, **not** in `ALL` | `filled() ? integer() : $fallback` → `nullableInteger()` |
+| [`UseValidatedInputNullableBooleanRector`](20-validated-input.md) | `VALIDATED_INPUT`, **not** in `ALL` | `filled() ? boolean() : $fallback` → `nullableBoolean()` |
 | [`UseValidatedInputDateRector`](20-validated-input.md) | `VALIDATED_INPUT`, **not** in `ALL` | `filled() ? date() : null` → `date()` |
 | [`UseValidatedInputEnumRector`](20-validated-input.md) | `VALIDATED_INPUT`, **not** in `ALL` | `Enum::tryFrom(string()->value())` → `enum()` |
 | [`ValidatorToRuleSetRector`](21-rule-set.md) | `RULE_SET`, **not** in `ALL` | `Validator::make($data, $rules)->validate()` → `RuleSet::from($rules)->validate($data)` |
