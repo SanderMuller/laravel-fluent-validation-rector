@@ -2,6 +2,29 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.22.0 - 2026-12-23
+
+### Breaking
+
+- Dropped PHP 8.3. This version requires PHP 8.4 or later; stay on `~1.21.1` for PHP 8.3 (#13).
+
+### Added
+
+- Added `UseValidatedInputNullableBooleanRector` to the opt-in `VALIDATED_INPUT` set. It needs laravel-fluent-validation 1.58.0; older versions are left alone:
+  ```php
+  // before
+  $featured = $safe->filled('is_featured') ? $safe->boolean('is_featured') : null;
+  // after
+  $featured = $safe->nullableBoolean('is_featured');
+  ```
+
+### Internal
+
+- Added PHP 8.6 to the test matrix (#15).
+- Pinned every GitHub Action to a full commit SHA (#14).
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.21.1...1.22.0
+
 ## 1.21.1 - 2026-12-13
 
 <!-- verified-sha: 87bc893aa1fcedc25d8cad2adf9c34bfb8b0c1c8 -->
