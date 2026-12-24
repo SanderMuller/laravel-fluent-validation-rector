@@ -31,7 +31,7 @@ return RectorConfig::configure()
         // The ConvertsValidationRuleStrings trait references SanderMuller\FluentValidation\FluentRules
         // as a string literal (not ::class) so PHPStan doesn't require the class to exist —
         // it ships in newer laravel-fluent-validation releases that our ^1.0 constraint doesn't
-        // strictly require. Skip the rule here so the auto-fix workflow doesn't convert it back
+        // strictly require. Skip the rule here so Rector doesn't convert it back
         // and re-introduce the class.notFound error for consumers on older 1.x versions.
         StringClassNameToClassConstantRector::class => [
             __DIR__ . '/src/Rector/Concerns/ConvertsValidationRuleStrings.php',

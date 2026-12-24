@@ -226,23 +226,19 @@ long-stable.
 
 ## Test-double `Source/` classes must be Rector-clean
 
-`rector.php` processes `tests/`, and the CI **Auto-fix** workflow
-(`.github/workflows/auto-fix.yml`) runs `vendor/bin/rector process` on **every
-push to any branch** (the `push:` trigger has no branch filter) and commits the
-result as `chore: auto-fix` directly on the branch — so a feature branch gets
-mangled on push just like `main`.
+`rector.php` processes `tests/`, and the `rector-check` workflow fails when Rector
+wants to change a file.
 
 So a reflection test double — a `tests/.../Source/*.php` class (e.g. under
 `tests/InlineResolvableParentRules/Source/`) whose method signatures exist only
-so a rule can resolve parameter names — gets mangled on push: the deadcode set
-strips "unused" parameters (`RemoveUnusedPublicMethodParameterRector`) and
+so a rule can resolve parameter names — fails that check, and a local Rector run
+mangles it: the deadcode set strips "unused" parameters (`RemoveUnusedPublicMethodParameterRector`) and
 deletes empty-body methods (`RemoveEmptyClassMethodRector`), breaking the
 fixtures that depend on those signatures.
 
 Give every `Source` method a body that genuinely uses all its parameters, and
 avoid empty bodies. Confirm `vendor/bin/rector process --dry-run` reports
-**0 changes before pushing** — otherwise the auto-fix bot rewrites the double
-on push and reds the test legs.
+**0 changes before pushing**.
 
 ---
 

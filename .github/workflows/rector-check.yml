@@ -6,6 +6,13 @@ on:
       - '**.php'
       - 'rector.php'
       - '.github/workflows/rector-check.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - '**.php'
+      - 'rector.php'
+      - '.github/workflows/rector-check.yml'
 
 permissions:
   contents: read
