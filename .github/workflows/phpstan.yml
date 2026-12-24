@@ -10,6 +10,8 @@ on:
   # filters stay on `pull_request` to skip CI cycles on docs-only
   # PRs.
   push:
+    branches:
+      - main
   pull_request:
     paths:
       - '**.php'
