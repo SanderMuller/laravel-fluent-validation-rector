@@ -6,6 +6,13 @@ on:
       - '**.php'
       - 'pint.json'
       - '.github/workflows/pint-check.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - '**.php'
+      - 'pint.json'
+      - '.github/workflows/pint-check.yml'
 
 permissions:
   contents: read
