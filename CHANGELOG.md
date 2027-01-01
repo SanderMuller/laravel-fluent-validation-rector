@@ -2,6 +2,18 @@
 
 All notable changes to `sandermuller/laravel-fluent-validation-rector` will be documented in this file.
 
+## 1.22.1 - 2027-01-01
+
+### Fixed
+
+- The `SCHEMA` set could remove a `use SanderMuller\FluentValidation\FluentRule;` import that the file still needs, and the code then failed with a "class not found" error (#21). It happened in two cases:
+  - A form request with `FluentRule` in `rules()` had string or array rules in another method, and the same run converted those.
+  - A trait, enum or interface in the same file used `FluentRule`.
+
+If an earlier version removed the import from your code, add it back by hand.
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-rector/compare/1.22.0...1.22.1
+
 ## 1.22.0 - 2026-12-23
 
 ### Breaking
