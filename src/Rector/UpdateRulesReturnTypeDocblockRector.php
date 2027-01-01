@@ -108,7 +108,7 @@ final class UpdateRulesReturnTypeDocblockRector extends AbstractRector implement
      * `FluentRuleContract` short name to another class, or imports the
      * contract under an alias.
      */
-    private const string FQN_CONTRACT_ANNOTATION_BODY = 'array<string, \\SanderMuller\\FluentValidation\\Contracts\\FluentRuleContract>';
+    private const string FQN_CONTRACT_ANNOTATION_BODY = 'array<string, \\' . FluentRuleContract::class . '>';
 
     /**
      * FQN queued via the FileNode pending-imports queue whenever the
