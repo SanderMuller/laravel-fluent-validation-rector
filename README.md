@@ -68,6 +68,16 @@ Full documentation lives at **https://sandermuller.github.io/laravel-fluent-vali
 
 The sources are in [`docs/`](docs/README.md); the frozen public surface is in [`PUBLIC_API.md`](PUBLIC_API.md).
 
+## Versioning policy
+
+This package follows [SemVer 2.0](https://semver.org). The public API is the list in [`PUBLIC_API.md`](PUBLIC_API.md). Everything else is `@internal` and can change in any release.
+
+| Release | Changes |
+|---|---|
+| Major | Breaking changes to the public API, such as renaming a rector, a set constant or a configuration constant, or changing the skip-log format |
+| Minor | New rectors, options and skip-log entries, and existing rectors that convert more code |
+| Patch | Corrected conversions, reworded diagnostics, internal refactors and documentation |
+
 ## About the author
 
 [<img src="https://www.scode.nl/open-source.png" width="420" alt="Scode: I build and launch Laravel products for a fixed price per deliverable">](https://www.scode.nl)
