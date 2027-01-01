@@ -12,7 +12,10 @@ use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\GroupUse;
 use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\Node\Stmt\Use_;
+use PhpParser\Node\UseItem;
 use PhpParser\NodeVisitor;
 use Rector\Rector\AbstractRector;
 use SanderMuller\FluentValidation\FluentRule;
@@ -77,6 +80,8 @@ final class ConvertToFluentSchemaRector extends AbstractRector implements Docume
     use ProvesAncestorSchemaConversion;
     use RewritesRuleMethodCalls;
     use ShortCircuitsIrrelevantFiles;
+
+    private const string DROPPED_IMPORT_ATTRIBUTE = 'fluent_validation_dropped_fluent_rule_import';
 
     /**
      * Candidate names for the injected `FluentSchema` parameter, in preference
@@ -162,7 +167,8 @@ CODE_SAMPLE
         // of a bare short name that would resolve to the current namespace.
         $schemaTypeName = $this->importedLocalName($node, FluentSchema::class) ?? 'FluentSchema';
 
-        $changed = false;
+        $changed = $this->restoreDroppedFluentRuleImport($node);
+        $converted = false;
 
         foreach ($node->stmts as $stmt) {
             if (! $stmt instanceof Class_) {
@@ -170,24 +176,47 @@ CODE_SAMPLE
             }
 
             if ($this->convertClass($stmt, $schemaTypeName)) {
-                $changed = true;
+                $converted = true;
             }
         }
 
-        if (! $changed) {
-            return null;
+        if (! $converted) {
+            return $changed ? $node : null;
         }
 
         $this->ensureUseImportInNamespace($node, FluentSchema::class);
 
-        // Drop the now-orphaned `use ...FluentRule;` only when no class in
+        // Drop the now-orphaned `use ...FluentRule;` only when nothing in
         // the namespace still references the static factory (type hints,
         // `FluentRule::class`, or chains this rule couldn't convert).
         if (! $this->namespaceStillReferencesFluentRule($node)) {
+            // Rector itself adds a queued import again when the dropped one had an alias.
+            $node->setAttribute(self::DROPPED_IMPORT_ATTRIBUTE, $this->importedLocalName($node, FluentRule::class) === 'FluentRule');
             $this->removeUseImportFromNamespace($node, FluentRule::class);
         }
 
         return $node;
+    }
+
+    /**
+     * A converter that visits the class after this rule can add a `FluentRule`
+     * chain once the import is gone. Rector does not add the import the
+     * converter queues, because it still counts the one the source file had.
+     */
+    private function restoreDroppedFluentRuleImport(Namespace_ $namespace): bool
+    {
+        if ($namespace->getAttribute(self::DROPPED_IMPORT_ATTRIBUTE) !== true
+            || ! $this->namespaceStillReferencesFluentRule($namespace)
+        ) {
+            return false;
+        }
+
+        $namespace->setAttribute(self::DROPPED_IMPORT_ATTRIBUTE, null);
+
+        $insertAt = $this->findSortedUseInsertPosition($namespace->stmts, FluentRule::class);
+        array_splice($namespace->stmts, $insertAt, 0, [new Use_([new UseItem(new Name(FluentRule::class))])]);
+
+        return true;
     }
 
     /**
@@ -515,14 +544,14 @@ CODE_SAMPLE
     }
 
     /**
-     * Scan only the class bodies (never the `use` block, whose Name node would
-     * otherwise register as a live reference) for any surviving mention of the
+     * Scan everything but the `use` block (whose Name node would otherwise
+     * register as a live reference) for any surviving mention of the
      * FluentRule factory.
      */
     private function namespaceStillReferencesFluentRule(Namespace_ $namespace): bool
     {
         foreach ($namespace->stmts as $stmt) {
-            if (! $stmt instanceof Class_) {
+            if ($stmt instanceof Use_ || $stmt instanceof GroupUse) {
                 continue;
             }
 
