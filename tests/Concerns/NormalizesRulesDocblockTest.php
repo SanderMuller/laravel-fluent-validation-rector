@@ -2,6 +2,8 @@
 
 namespace SanderMuller\FluentValidationRector\Tests\Concerns;
 
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SanderMuller\FluentValidationRector\Tests\Concerns\Support\NormalizesRulesDocblockHarness;
@@ -10,7 +12,7 @@ final class NormalizesRulesDocblockTest extends TestCase
 {
     private NormalizesRulesDocblockHarness $harness;
 
-    private const string STANDARD = 'array<string, \\Illuminate\\Contracts\\Validation\\ValidationRule|string|array<mixed>>';
+    private const string STANDARD = 'array<string, \\' . ValidationRule::class . '|string|array<mixed>>';
 
     protected function setUp(): void
     {
@@ -47,7 +49,7 @@ final class NormalizesRulesDocblockTest extends TestCase
     {
         $this->assertFalse(
             $this->harness->annotationBodyMatchesStandardUnionExactlyOrProse(
-                self::STANDARD . '|\\Illuminate\\Support\\Collection'
+                self::STANDARD . ('|\\' . Collection::class)
             )
         );
     }
@@ -83,7 +85,7 @@ final class NormalizesRulesDocblockTest extends TestCase
     {
         $this->assertFalse(
             $this->harness->annotationBodyMatchesStandardUnionExactlyOrProse(
-                'array<string, \\Illuminate\\Contracts\\Validation\\ValidationRule>'
+                'array<string, \\' . ValidationRule::class . '>'
             )
         );
     }

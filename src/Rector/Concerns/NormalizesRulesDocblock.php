@@ -125,7 +125,7 @@ trait NormalizesRulesDocblock
      * is referenced internally below — an internal `@deprecated` self-use
      * only trips phpstan's deprecation rule for no downstream benefit.
      */
-    protected const string LEGACY_FQN_STANDARD_RULES_ANNOTATION_BODY = 'array<string, \\Illuminate\\Contracts\\Validation\\ValidationRule|string|array<mixed>>';
+    protected const string LEGACY_FQN_STANDARD_RULES_ANNOTATION_BODY = 'array<string, \\' . ValidationRule::class . '|string|array<mixed>>';
 
     /**
      * FQN of the validation contract that the standard rules annotation body
